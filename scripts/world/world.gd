@@ -7,7 +7,7 @@ extends Node3D
 @onready var players: Players = $Players
 @onready var fx: Fx = $Fx
 @onready var sky: SkyDome = $Sky
-var traffic: Node3D
+var traffic: Traffic
 var interiors: Interiors
 var hud: Hud
 var sizer: Sizer
@@ -25,6 +25,9 @@ func _ready() -> void:
 	interiors = Interiors.new()
 	interiors.name = "Interiors"
 	add_child(interiors)
+	traffic = Traffic.new()
+	traffic.name = "Traffic"
+	add_child(traffic)
 	hud = Hud.new()
 	hud.name = "Hud"
 	add_child(hud)

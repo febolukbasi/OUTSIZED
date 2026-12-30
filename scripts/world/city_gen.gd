@@ -21,8 +21,8 @@ const DISTRICTS := [
 const LANDMARKS := {
 	Vector2i(1, 0): "bank", Vector2i(-1, 1): "court", Vector2i(0, 1): "pizzeria", Vector2i(-7, -2): "chapel",
 	Vector2i(-7, 6): "museum", Vector2i(-1, 0): "clock", Vector2i(3, 9): "lighthouse",
-	Vector2i(0, -6): "station", Vector2i(5, -6): "station", Vector2i(5, 0): "station", Vector2i(5, 5): "station",
-	Vector2i(0, 5): "station", Vector2i(-6, 5): "station", Vector2i(-6, 0): "station", Vector2i(-6, -6): "station",
+	Vector2i(5, -5): "station", Vector2i(5, 0): "station", Vector2i(5, 4): "station",
+	Vector2i(-6, 4): "station", Vector2i(-6, 0): "station", Vector2i(-6, -5): "station",
 }
 const PARKS := [Vector2i(-5, -9), Vector2i(-6, -9), Vector2i(-5, -8), Vector2i(3, 2), Vector2i(-3, 4)]
 const PLAZA := Vector2i(0, 0)
@@ -259,7 +259,7 @@ func _plaza() -> void:
 func _landmark(kind: String, ds: int) -> void:
 	var d := PropDefs.dims_of(kind)
 	if kind == "station":
-		_add("station", 25.5, KERB, 57, 0.0)
+		_add("station", 15.7, KERB, 57, 0.0)
 		_building(68, 36, 48, 32, ds)
 		_building(68, 76, 48, 32, ds)
 		return
@@ -292,17 +292,17 @@ func _street(ds: int) -> void:
 	for i in 5:
 		var q := 20.0 + i * 18.0
 		_add("lamp", q, KERB, 14.9, 0.0)
-		_add("lamp", 14.9, KERB, q, PI / 2)
+		if LANDMARKS.get(_c) != "station": _add("lamp", 14.9, KERB, q, PI / 2)
 	_add("signal", 15.0, KERB, 15.0, 0.0)
 	for i in 5:
 		var q := 28.0 + i * 15.0 + _r.randf_range(-3, 3)
 		var kind: String = ["bin", "hydrant", "postbox", "bench", "planter", "tree", "vending", "tree", "cone", "phonebox"][_r.randi() % 10]
 		if _r.randf() < 0.5: _add(kind, q, KERB, 16.0, 0.0 if kind != "bench" else 0.0)
-		else: _add(kind, 16.0, KERB, q, PI / 2)
+		elif LANDMARKS.get(_c) != "station": _add(kind, 16.0, KERB, q, PI / 2)
 	var cars := 5 if ds in [0, 1, 6] else 3
 	for i in cars:
 		if _r.randf() < 0.6: _add(["car", "car", "car", "taxi", "van"][_r.randi() % 5], 22 + i * 15.0 + _r.randf_range(-2, 2), 0.0, 12.4, PI / 2)
-		if _r.randf() < 0.6: _add(["car", "car", "car", "taxi", "van"][_r.randi() % 5], 12.4, 0.0, 22 + i * 15.0 + _r.randf_range(-2, 2), PI)
+		if _r.randf() < 0.6 and LANDMARKS.get(_c) != "station": _add(["car", "car", "car", "taxi", "van"][_r.randi() % 5], 12.4, 0.0, 22 + i * 15.0 + _r.randf_range(-2, 2), PI)
 	if _r.randf() < 0.35:
 		var x := _r.randf_range(30, 85)
 		_add("stall", x, KERB, 17.4, PI)

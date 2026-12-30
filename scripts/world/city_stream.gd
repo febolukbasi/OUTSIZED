@@ -16,6 +16,8 @@ var sky_mm: MultiMesh
 var sky_index := {}          ## building id -> instance index
 var sky_xf := {}
 var water: MeshInstance3D
+var lights: Array[SpotLight3D] = []
+var _lt := 0.0
 var _t := 0.0
 var _gen_task := -1
 
@@ -39,11 +41,57 @@ func _process(d: float) -> void:
 	if _t <= 0.0:
 		_t = 0.2
 		_want()
+	_lamplight(d)
 	lock.lock()
 	var job: Variant = results.pop_front() if not results.is_empty() else null
 	lock.unlock()
 	if job != null:
 		_commit(job)
+
+
+## A small pool of real lights follows the player and sits in the nearest lampposts after dark.
+func _lamplight(d: float) -> void:
+	var p := Game.me()
+	if DisplayServer.get_name() == "headless" or p == null:
+		return
+	if lights.is_empty():
+		for i: int in [6, 12, 18, 28][Settings.q()]:
+			var l := SpotLight3D.new()
+			l.rotation.x = -PI / 2
+			l.spot_angle = 62.0
+			l.spot_range = 13.0
+			l.spot_attenuation = 0.8
+			l.light_color = Color(1.0, 0.72, 0.42)
+			l.shadow_enabled = i < Settings.q() * 2
+			l.light_volumetric_fog_energy = 2.0
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 90.0
+			add_child(l)
+			lights.append(l)
+	var night := 1.0 - smoothstep(18.3, 19.6, Game.hour()) if Game.hour() > 12.0 else smoothstep(5.8, 7.0, Game.hour())
+	for l in lights:
+		l.light_energy = 7.0 * (1.0 - night)
+		l.visible = l.light_energy > 0.05 and l.has_meta("on")
+	_lt -= d
+	if _lt > 0.0:
+		return
+	_lt = 0.4
+	var cp := get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else p.global_position
+	var near := []
+	var c := CityGen.chunk_of(cp)
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			for sp: Dictionary in gen.chunks.get(c + Vector2i(x, z), []):
+				if sp.kind == "lamp" and not Game.world.props.over.has(sp.id):
+					near.append([sp.xf.origin.distance_squared_to(cp), sp.xf])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in lights.size():
+		if i < near.size():
+			var xf: Transform3D = near[i][1]
+			lights[i].position = xf * Vector3(0, 2.8, -0.62)
+			lights[i].set_meta("on", true)
+		else:
+			lights[i].remove_meta("on")
 
 
 func _exit_tree() -> void:

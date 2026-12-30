@@ -10,7 +10,7 @@ var data := {
 	"name": "", "hue": -1.0, "token": "",
 	"quality": 2, "fullscreen": false, "vsync": true, "render_scale": 1.0, "fov": 72.0,
 	"sens": 0.25, "invert_y": false, "toggle_sprint": false,
-	"shake": 1.0, "flashes": 1.0, "motion": 1.0, "subtitles": true, "text_scale": 1.0,
+	"shake": 0.4, "flashes": 0.4, "motion": 0.6, "subtitles": true, "text_scale": 1.0,
 	"master": 0.9, "music": 0.6, "sfx": 0.9,
 	"relay": "", "seen_intro": false,
 }

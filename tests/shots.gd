@@ -7,13 +7,14 @@ var dir_ := "res://screenshots/"
 
 func _ready() -> void:
 	r = get_parent()
-	Settings.data.quality = int(Game.args.get("quality", "2"))
+	Settings.data.quality = int(Game.args.get("quality", "1"))
 	Settings.data.vsync = false
 	Settings.apply()
 	# Nothing is drawn while the city loads or streams; loading does not depend on the GPU.
 	RenderingServer.render_loop_enabled = false
 	Net.solo()
 	await r.loading(func() -> bool: return Game.me() != null and Game.world.city.is_loaded_at(Vector3(57, 0, 57)), 90)
+	print("loaded at ", Time.get_ticks_msec(), " ms")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_ + "tmp"))
 	for s: String in String(Game.args.shot).split(","):
 		await call("shot_" + s)
@@ -29,7 +30,7 @@ func snap(n: String, wait := 9) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(dir_ + ("tmp/" if not Game.args.has("keep") else "") + n + ".png")
 	RenderingServer.render_loop_enabled = false
-	print("shot ", n, " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	print("shot ", n, " at ", Time.get_ticks_msec(), " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 
 
 func hour(h: float, day := 3) -> void:
@@ -83,7 +84,7 @@ func size_player(mm: int) -> void:
 
 
 func shot_plaza() -> void:
-	hour(17.7)
+	hour(18.5)
 	weather("clear")
 	Game.me().teleport(Vector3(50, 0.3, 38))
 	await settle(20)
@@ -92,7 +93,7 @@ func shot_plaza() -> void:
 
 
 func shot_street() -> void:
-	hour(18.1)
+	hour(18.8)
 	weather("clear")
 	await settle(10)
 	await loaded_near(Vector3(57, 0, 57))
@@ -109,7 +110,7 @@ func shot_rain() -> void:
 
 
 func shot_aerial() -> void:
-	hour(17.4)
+	hour(18.4)
 	weather("clear")
 	await settle(10)
 	eye(Vector3(-330, 190, 330), Vector3(60, 20, 20))
@@ -125,10 +126,30 @@ func shot_tiny() -> void:
 
 
 func shot_giant() -> void:
-	hour(17.5)
+	hour(18.3)
 	weather("clear")
 	Game.me().teleport(Vector3(7, 0.3, 150))
 	size_player(34000)
 	await settle(20)
 	await loaded_near(Vector3(7, 0, 150))
 	own_cam(0.15, -0.18)
+
+
+func shot_faces() -> void:
+	hour(12.0)
+	weather("clear")
+	Game.me().teleport(Vector3(60, 0.3, 30))
+	for i in 5:
+		var f := Figure.new()
+		f.build(Figure.look_from(i + 3))
+		add_child(f)
+		f.position = Vector3(47 + i * 1.1, 0.15, 41)
+		f.rotation.y = sin(i * 2.0) * 0.4
+		for q in 12 + i * 3: f.animate(0.05, 1.8 if i % 2 else 0.0, "walk", i * 1.0)
+	var pg := Critters.Pigeon.new().build(3, "mafia")
+	add_child(pg)
+	pg.position = Vector3(52.4, 0.15, 40.6)
+	pg.animate(0.01, false, 0.0)
+	await settle(10)
+	await loaded_near(Vector3(57, 0, 57))
+	eye(Vector3(49.6, 1.5, 36.6), Vector3(49.7, 1.1, 42), 60)

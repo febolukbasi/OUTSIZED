@@ -3,9 +3,9 @@ extends RefCounted
 ## Procedural building meshes. Origin at the centre of the bounding box. Facade detail lives in facade.gdshader.
 
 # style alpha: 0 = trim (no windows), .2 brick, .4 punched concrete, .6 glass curtain wall
-const BRICK := ["7a4433", "8b5a3c", "6b4a3e", "94705a", "5d3b34", "a08468"]
-const STONE := ["a39a8a", "b8ad99", "8d8a84", "c2b8a5", "77736c"]
-const GLASSY := ["3a4a52", "2c3640", "4a5358", "56616a", "31434a"]
+const BRICK := ["d98a6a", "e0a070", "c97b72", "e3b98c", "b8776b", "e8c9a0"]
+const STONE := ["e6d9b8", "efdcc0", "c9d3c0", "f0e4cc", "d8c8b4"]
+const GLASSY := ["8fb8c4", "a4c3b8", "9aaed0", "b9cdd6", "86a8b8"]
 
 
 static func build(kind: String, v: int, d: Vector3) -> Mesh:
@@ -87,10 +87,10 @@ static func _generic(k: MeshKit, p: MeshKit, r: RandomNumberGenerator, d: Vector
 			if roll < 0.72:
 				p.box(Vector3(x, 1.95, -dep / 2 + 0.2), Vector3(bw * 0.82, 2.7, 0.12), warm * 0.5, Vector2(0.06, 1.12))
 				p.box(Vector3(x, 1.95, -dep / 2 + 0.12), Vector3(0.07, 2.7, 0.08), Color(0.1, 0.1, 0.1), Vector2(0.4, 0.5))
-				var sign_c := Color.from_hsv(r.randf(), 0.8, 1.0) if neon else Color.from_hsv(r.randf(), 0.45, 0.35)
-				p.box(Vector3(x, 3.65, -dep / 2 + 0.08), Vector3(bw * 0.8, 0.5, 0.16), sign_c, Vector2(0.4, 2.1 if neon else 0.0), 0.03)
+				var sign_c := Color.from_hsv(r.randf(), 0.55, 0.9) if neon else Color.from_hsv(r.randf(), 0.45, 0.75)
+				p.box(Vector3(x, 3.65, -dep / 2 + 0.08), Vector3(bw * 0.8, 0.5, 0.16), sign_c, Vector2(0.4, 1.5 if neon else 0.0), 0.03)
 				if roll < 0.3 and not neon:
-					p.box(Vector3(x, 3.25, -dep / 2 - 0.42), Vector3(bw * 0.84, 0.06, 1.3), Color.from_hsv(r.randf(), 0.5, 0.45), Vector2(0.9, 0))
+					p.box(Vector3(x, 3.25, -dep / 2 - 0.42), Vector3(bw * 0.84, 0.06, 1.3), Color.from_hsv(r.randf(), 0.5, 0.8), Vector2(0.9, 0))
 			else:
 				p.box(Vector3(x, 1.25, -dep / 2 + 0.18), Vector3(1.5, 2.5, 0.16), Color(0.16, 0.12, 0.1), Vector2(0.4, 0), 0.02)
 				p.box(Vector3(x, 2.8, -dep / 2 + 0.05), Vector3(2.0, 0.14, 0.7), trim, Vector2(0.8, 0), 0.03)

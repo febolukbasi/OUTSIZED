@@ -6,6 +6,7 @@ const SAVE_DIR := "user://saves"
 
 var seed_value := 20251
 var time := 0.0            ## Shared seconds, synchronised from the host.
+const START := 0.771       ## 18:30, golden hour.
 var world: World
 var save_name := "city"
 var loaded := {}           ## Save data waiting for the world to pick it up.
@@ -21,7 +22,7 @@ func _enter_tree() -> void:
 
 
 func reset() -> void:
-	time = DAY * 0.735     # The opening is always sunset.
+	time = DAY * START
 	flags = {}
 	loaded = {}
 	Events.log.clear()
@@ -33,7 +34,7 @@ func _process(d: float) -> void:
 	RenderingServer.global_shader_parameter_set("g_time", fmod(time, 3600.0))
 
 
-## Hour of day, 0..24. The game starts at 17:38.
+## Hour of day, 0..24. The game starts at 18:30.
 func hour() -> float:
 	return fposmod(time / DAY, 1.0) * 24.0
 

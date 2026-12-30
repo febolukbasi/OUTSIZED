@@ -137,13 +137,17 @@ func ball(p: Vector3, r: Vector3, col: Color, m := Vector2(0.6, 0.0), seg := 16)
 ## Lofts ellipses [center, rx, ry] along a path. Good for animals, sausages and limbs.
 func loft(rings: Array, col: Color, m := Vector2(0.7, 0.0), seg := 14) -> MeshKit:
 	var rows: Array = []
+	var side := Vector3.ZERO
 	for i in rings.size():
 		var ce: Vector3 = rings[i][0]
 		var pa: Vector3 = rings[maxi(i - 1, 0)][0]
 		var pb: Vector3 = rings[mini(i + 1, rings.size() - 1)][0]
 		var f := (pb - pa).normalized()
-		var side := f.cross(Vector3.UP)
-		side = Vector3.RIGHT if side.length() < 0.05 else side.normalized()
+		# Carry the frame along the path so tubes never twist.
+		if side == Vector3.ZERO:
+			side = Vector3.RIGHT if absf(f.y) > 0.9 else f.cross(Vector3.UP).normalized()
+		var flat := side - f * side.dot(f)
+		side = flat.normalized() if flat.length() > 0.05 else side
 		var up := side.cross(f).normalized()
 		var row: Array[int] = []
 		for s in seg + 1:

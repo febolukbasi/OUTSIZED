@@ -102,7 +102,7 @@ func _lens(_d: float) -> void:
 	attrs.dof_blur_far_transition = view_h * 22.0
 	attrs.dof_blur_near_distance = dist * 0.45
 	attrs.dof_blur_near_transition = dist * 0.3
-	attrs.dof_blur_amount = 0.09 * small
+	attrs.dof_blur_amount = 0.045 * small
 
 
 func _photo(d: float) -> void:

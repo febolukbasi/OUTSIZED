@@ -88,8 +88,8 @@ const GLASS := Color(0.05, 0.07, 0.09)
 const STEEL := Color(0.62, 0.64, 0.66)
 const DARK := Color(0.13, 0.13, 0.15)
 const WOOD := Color(0.5, 0.34, 0.2)
-const CAR_TINTS := ["8f1d1d", "1f3a5f", "d9d6cf", "23262b", "566b4c", "b98a2e", "7a7f86", "3f6f78", "5b2f45"]
-const SOFT_TINTS := ["7d3c31", "35524a", "8a6d3b", "3c4a6b", "6b4a5e", "99907c"]
+const CAR_TINTS := ["d9534a", "4f86c6", "f0e6d2", "5a6270", "7fb069", "f2b84b", "a9b4c2", "5fb3b3", "b57ba6"]
+const SOFT_TINTS := ["d0705a", "6aa38a", "e0b060", "7088c0", "b57b98", "d8c8a0"]
 
 static var _mesh := {}
 static var _shape := {}
@@ -140,15 +140,15 @@ static func mass_of(spec: Dictionary) -> float:
 static func tint_of(kind: String, v: int) -> Color:
 	var h := absi(hash(v * 7919 + 13))
 	if kind == "taxi":
-		return Color("d79a1e")
+		return Color("f2bd3a")
 	if kind == "bus":
-		return Color("9c2b23")
+		return Color("d9534a")
 	if kind in ["car", "van"]:
 		return Color(CAR_TINTS[h % CAR_TINTS.size()])
 	if kind in ["sofa", "armchair", "bed", "rug", "suitcase", "umbrella", "cup", "pallet"]:
 		return Color(SOFT_TINTS[h % SOFT_TINTS.size()])
 	if kind == "tree":
-		return Color.from_hsv(0.2 + (h % 100) * 0.0009, 0.55, 0.42)
+		return Color.from_hsv(0.24 + (h % 100) * 0.0007, 0.5, 0.62)
 	return Color(0.6, 0.6, 0.6)
 
 
@@ -391,18 +391,8 @@ static func _model(k: MeshKit, kind: String, v: int, d: Vector3) -> void:
 			k.home().box(Vector3(0, 1.3, 0.36), Vector3(0.3, 0.5, 0.12), DARK, Vector2(0.3, 0.3), 0.03)
 		"tree":
 			k.loft([[Vector3.ZERO, 0.3, 0.3], [Vector3(0.05, 1.0, 0), 0.2, 0.2], [Vector3(-0.05, 2.8, 0.1), 0.16, 0.16], [Vector3(0.1, 4.6, 0), 0.09, 0.09]], Color(0.3, 0.24, 0.17), Vector2(0.95, 0), 9)
-			var r := RandomNumberGenerator.new()
-			r.seed = 5
-			for i in 5:
-				var a := i * 1.256
-				k.loft([[Vector3(0, 2.4 + i * 0.25, 0), 0.09, 0.09], [Vector3(cos(a) * 0.8, 3.7 + i * 0.2, sin(a) * 0.8), 0.06, 0.06], [Vector3(cos(a) * 1.5, 5.0 + i * 0.2, sin(a) * 1.5), 0.03, 0.03]], Color(0.3, 0.24, 0.17), Vector2(0.95, 0), 6)
-			for i in 420:
-				var dir := Vector3(r.randfn(), r.randfn() * 0.8, r.randfn()).normalized()
-				var pos := Vector3(0, 5.4, 0) + dir * Vector3(2.4, 2.4, 2.4) * (0.72 + 0.28 * r.randf()) * (0.85 + 0.2 * sin(dir.x * 5.0 + dir.z * 4.0))
-				k.at(pos, Vector3(r.randf() * 360, r.randf() * 360, r.randf() * 360))
-				var g := 0.6 + 0.5 * r.randf() + 0.25 * dir.y
-				k.box(Vector3.ZERO, Vector3(0.62, 0.02, 0.5) * r.randf_range(0.7, 1.3), _t(Color(g, g, g)), Vector2(0.9, 0))
-			k.home()
+			for q: Array in [[Vector3(0, 5.3, 0), 2.3], [Vector3(1.2, 4.6, 0.6), 1.4], [Vector3(-1.2, 4.8, -0.5), 1.5], [Vector3(0.2, 6.7, 0), 1.35]]:
+				k.ball(q[0], Vector3.ONE * q[1], tn, Vector2(1, 0), 14)
 		"planter":
 			k.box(Vector3(0, 0.25, 0), Vector3(w, 0.5, l), Color(0.42, 0.38, 0.34), Vector2(0.9, 0), 0.04)
 			for i in 26:

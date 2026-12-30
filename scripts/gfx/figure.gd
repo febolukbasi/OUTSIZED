@@ -16,9 +16,9 @@ var _w := {}       ## smoothed pose weights
 static func look_from(sd: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = sd * 77 + 3
-	return {"skin": Color.from_hsv(r.randf_range(0.05, 0.085), r.randf_range(0.35, 0.62), r.randf_range(0.3, 0.9)),
-		"coat": Color.from_hsv(r.randf(), r.randf_range(0.2, 0.6), r.randf_range(0.25, 0.65)),
-		"trousers": Color.from_hsv(r.randf(), 0.25, r.randf_range(0.12, 0.35)),
+	return {"skin": Color.from_hsv(r.randf_range(0.05, 0.085), r.randf_range(0.35, 0.62), r.randf_range(0.45, 0.95)),
+		"coat": Color.from_hsv(r.randf(), r.randf_range(0.35, 0.6), r.randf_range(0.6, 0.85)),
+		"trousers": Color.from_hsv(r.randf(), 0.35, r.randf_range(0.35, 0.6)),
 		"hair": Color.from_hsv(0.07, r.randf_range(0.1, 0.6), r.randf_range(0.06, 0.55)),
 		"hat": r.randi() % 6, "belly": r.randf_range(0.9, 1.35), "scarf": Color.from_hsv(r.randf(), 0.6, 0.6)}
 
@@ -36,31 +36,27 @@ func build(l: Dictionary) -> Figure:
 	k.loft([[Vector3(0, -0.1, 0), 0.19 * b, 0.13 * b], [Vector3(0, 0.02, 0), 0.18 * b, 0.13 * b]], tr, cm)
 	_part(hips, k)
 	k = MeshKit.new()
-	k.loft([[Vector3(0, -0.2, 0), 0.235 * b, 0.165 * b], [Vector3(0, 0.0, 0), 0.19 * b, 0.145 * b], [Vector3(0, 0.22, 0), 0.215, 0.15], [Vector3(0, 0.4, 0), 0.215, 0.13], [Vector3(0, 0.47, 0), 0.12, 0.09], [Vector3(0, 0.5, 0), 0.06, 0.06]], coat, cm, 18)
-	k.box(Vector3(0, 0.12, -0.148 * maxf(b * 0.9, 1.0)), Vector3(0.015, 0.5, 0.02), coat.darkened(0.4), cm)
-	for i in 3:
-		k.ball(Vector3(0.03, 0.02 + i * 0.13, -0.155 * maxf(b * 0.92, 1.0)), Vector3.ONE * 0.013, Color(0.7, 0.6, 0.4), Vector2(0.3, 0.8), 8)
-	k.lathe(Vector3(0, 0.455, 0), [Vector2(0.09, 0.0), Vector2(0.115, 0.03), Vector2(0.09, 0.07)], l.scarf, Vector2(1, 0), 14)
-	k.box(Vector3(0.05, 0.33, -0.145), Vector3(0.07, 0.24, 0.025), l.scarf, Vector2(1, 0), 0.01)
+	k.loft([[Vector3(0, -0.22, 0), 0.2 * b, 0.16 * b], [Vector3(0, -0.05, 0), 0.25 * b, 0.2 * b], [Vector3(0, 0.2, 0), 0.24, 0.18], [Vector3(0, 0.4, 0), 0.19, 0.15], [Vector3(0, 0.5, 0), 0.09, 0.08]], coat, cm, 18)
+	k.lathe(Vector3(0, 0.44, 0), [Vector2(0.13, -0.02), Vector2(0.17, 0.03), Vector2(0.12, 0.09)], l.scarf, Vector2(1, 0), 14)
 	_part(chest, k)
 	k = MeshKit.new()
-	k.loft([[Vector3(0, -0.02, 0), 0.05, 0.05], [Vector3(0, 0.06, 0.0), 0.05, 0.05]], skin, Vector2(0.55, 0), 12)
-	k.ball(Vector3(0, 0.16, 0), Vector3(0.092, 0.118, 0.105), skin, Vector2(0.55, 0), 20)
-	k.ball(Vector3(0, 0.145, -0.107), Vector3(0.016, 0.024, 0.022), skin * 0.95, Vector2(0.55, 0), 8)
-	k.box(Vector3(0, 0.092, -0.096), Vector3(0.045, 0.007, 0.01), skin * 0.55, Vector2(0.6, 0), 0.003)
+	k.ball(Vector3(0, 0.17, 0), Vector3(0.185, 0.195, 0.18), skin, cm, 20)
 	for sx: int in [-1, 1]:
-		k.ball(Vector3(sx * 0.036, 0.178, -0.09), Vector3(0.0165, 0.0155, 0.012), Color(0.95, 0.95, 0.93), Vector2(0.1, 0), 10)
-		k.ball(Vector3(sx * 0.036, 0.178, -0.1005), Vector3(0.0075, 0.0085, 0.004), Color(0.05, 0.03, 0.02), Vector2(0.05, 0), 8)
-		k.box(Vector3(sx * 0.037, 0.207, -0.098), Vector3(0.036, 0.007, 0.01), l.hair, Vector2(0.9, 0), 0.003)
-		k.ball(Vector3(sx * 0.093, 0.16, 0.005), Vector3(0.014, 0.028, 0.02), skin, Vector2(0.55, 0), 8)
+		# Googly, and never quite looking the same way.
+		k.ball(Vector3(sx * 0.072, 0.2, -0.145), Vector3.ONE * (0.058 if sx > 0 else 0.05), Color.WHITE, cm, 14)
+		k.ball(Vector3(sx * 0.066, 0.195 + sx * 0.008, -0.193), Vector3.ONE * 0.024, Color(0.03, 0.03, 0.04), cm, 10)
+	k.box(Vector3(0, 0.095, -0.165), Vector3(0.06, 0.014, 0.02), skin * 0.5, cm, 0.005)
+	head.scale = Vector3.ONE * 1.3
 	var hc: Color = l.hair
-	k.ball(Vector3(0, 0.198, 0.02), Vector3(0.1, 0.092, 0.102), hc, Vector2(0.75, 0), 16)
+	k.at(Vector3(0, 0.02, 0.0), Vector3.ZERO, Vector3.ONE * 1.0)
 	match int(l.hat):
-		1: k.cyl(Vector3(0, 0.255, 0), 0.17, 0.012, coat * 0.6, cm, 20).cyl(Vector3(0, 0.31, 0), 0.1, 0.11, coat * 0.6, cm, 20, 0.09)
-		2: k.ball(Vector3(0, 0.245, 0.005), Vector3(0.108, 0.065, 0.112), l.scarf, cm, 14).box(Vector3(0, 0.235, -0.12), Vector3(0.13, 0.01, 0.08), l.scarf, cm, 0.004)
-		3: k.ball(Vector3(0, 0.22, 0.09), Vector3(0.05, 0.05, 0.05), hc, Vector2(0.75, 0), 12)
-		4: k.lathe(Vector3(0, 0.215, 0), [Vector2(0.108, 0), Vector2(0.112, 0.03), Vector2(0.09, 0.1), Vector2(0.02, 0.13)], l.scarf, Vector2(1, 0), 16).ball(Vector3(0, 0.355, 0), Vector3.ONE * 0.028, l.scarf.lightened(0.3), Vector2(1, 0), 8)
-		5: k.loft([[Vector3(0, 0.2, 0.08), 0.095, 0.05], [Vector3(0, 0.05, 0.1), 0.1, 0.035], [Vector3(0, -0.06, 0.09), 0.07, 0.02]], hc, Vector2(0.75, 0), 12)
+		0: k.ball(Vector3(0, 0.27, 0.03), Vector3(0.17, 0.1, 0.165), hc, cm, 14)
+		1: k.cyl(Vector3(0, 0.3, 0), 0.27, 0.03, coat * 0.75, cm, 18).cyl(Vector3(0, 0.39, 0), 0.16, 0.17, coat * 0.75, cm, 18, 0.14)
+		2: k.ball(Vector3(0, 0.26, 0.01), Vector3(0.185, 0.11, 0.185), l.scarf, cm, 14).box(Vector3(0, 0.26, -0.2), Vector3(0.22, 0.02, 0.15), l.scarf, cm, 0.008)
+		3: k.ball(Vector3(0, 0.27, 0.03), Vector3(0.17, 0.1, 0.165), hc, cm, 14).ball(Vector3(0, 0.38, 0.06), Vector3.ONE * 0.075, hc, cm, 10)
+		4: k.lathe(Vector3(0, 0.24, 0), [Vector2(0.18, 0), Vector2(0.185, 0.04), Vector2(0.13, 0.15), Vector2(0, 0.2)], l.scarf, cm, 16).ball(Vector3(0, 0.45, 0), Vector3.ONE * 0.05, Color.WHITE, cm, 8)
+		5: k.ball(Vector3(0, 0.2, 0.07), Vector3(0.21, 0.2, 0.16), hc, cm, 16)
+	k.home()
 	_part(head, k)
 	for sx: int in [-1, 1]:
 		var sh := _node(chest, Vector3(sx * 0.235, 0.41, 0))
@@ -70,7 +66,7 @@ func build(l: Dictionary) -> Figure:
 		_part(sh, k)
 		k = MeshKit.new()
 		k.loft([[Vector3(0, 0.03, 0), 0.047, 0.05], [Vector3(0, -0.21, 0), 0.045, 0.047]], coat, cm, 12)
-		k.ball(Vector3(0, -0.265, 0), Vector3(0.032, 0.055, 0.042), skin, Vector2(0.55, 0), 10).ball(Vector3(-sx * 0.02, -0.245, -0.035), Vector3(0.013, 0.03, 0.013), skin, Vector2(0.55, 0), 8)
+		k.ball(Vector3(0, -0.265, 0), Vector3.ONE * 0.075, skin, cm, 12)
 		_part(el, k)
 		arm.append([sh, el])
 		var hp := _node(hips, Vector3(sx * 0.1, -0.05, 0))
@@ -80,7 +76,7 @@ func build(l: Dictionary) -> Figure:
 		_part(hp, k)
 		k = MeshKit.new()
 		k.loft([[Vector3(0, 0.03, 0), 0.06, 0.063], [Vector3(0, -0.12, 0.01), 0.06, 0.066], [Vector3(0, -0.38, 0), 0.048, 0.052]], tr, cm, 12)
-		k.box(Vector3(0, -0.41, -0.035), Vector3(0.095, 0.085, 0.25), Color(0.12, 0.08, 0.06), Vector2(0.4, 0), 0.035)
+		k.box(Vector3(0, -0.41, -0.035), Vector3(0.15, 0.12, 0.29), Color(0.25, 0.18, 0.15), cm, 0.05)
 		_part(kn, k)
 		leg.append([hp, kn])
 	return self
@@ -142,10 +138,10 @@ func animate(d: float, stride: float, pose: String, t: float, pitch := 0.0, aim 
 	var c := cos(phase)
 	if glider:
 		glider.visible = gl > 0.3
-	hips.position.y = 0.92 + absf(c) * 0.035 * mv * (1.0 + run) - sit * 0.05 - sl * 0.55 + sin(t * 1.6) * 0.004
-	hips.rotation = Vector3(-0.1 * run - 0.12 * heavy * mv + sl * 0.95 - sw * 1.2, 0, s * 0.03 * mv)
-	chest.rotation = Vector3(-0.08 * run + sin(t * 1.6) * 0.012 - sl * 0.35, -s * 0.16 * mv, 0)
-	head.rotation = Vector3(clampf(pitch * 0.7, -0.7, 0.7) + 0.1 * run + sw * 0.8, s * 0.1 * mv, 0)
+	hips.position.y = 0.92 + absf(c) * 0.07 * mv * (1.0 + run) - sit * 0.05 - sl * 0.55 + sin(t * 1.6) * 0.004
+	hips.rotation = Vector3(-0.1 * run - 0.12 * heavy * mv + sl * 0.95 - sw * 1.2, 0, s * 0.13 * mv)
+	chest.rotation = Vector3(-0.08 * run + sin(t * 1.6) * 0.012 - sl * 0.35, -s * 0.28 * mv, sin(phase - 0.7) * 0.15 * mv)
+	head.rotation = Vector3(clampf(pitch * 0.7, -0.7, 0.7) + 0.1 * run + sw * 0.8, s * 0.1 * mv, sin(phase - 1.5) * 0.18 * mv)
 	for i in 2:
 		var g := -1.0 if i == 0 else 1.0
 		var ph := s * g
