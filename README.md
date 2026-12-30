@@ -126,6 +126,8 @@ None of this could be checked where the game was built (no graphics card, speake
 4. **The Windows .exe**, and playing with a friend on another PC and over the internet.
 5. **Difficulty:** tiny-world climbs and quests were tested by moving the player to each goal, not by playing the route. The story puzzles were solved with real resizing, but nobody has judged how hard or how much fun they are.
 
+The plan for what comes next is in `NEXT.md`.
+
 ## Feedback from the first real playtest
 Notes only: the owner asked for nothing to be added or changed for now. None of this is fixed. Overall verdict: **"I don't really like the game."**
 - [ ] **Opening:** the pigeon flies through a building with the tram. Path: the curve points in `scripts/spectacles/opening.gd`.
