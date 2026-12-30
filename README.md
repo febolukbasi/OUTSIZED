@@ -6,6 +6,8 @@ A calm, cartoony city where size can be stolen, stored, traded and given away. G
 graphics card, on Windows, or with sound on. Expect rough edges and things that need tuning. See "Things only you can test".
 
 ![Menu](screenshots/menu.png)
+![The Founder](screenshots/founder.png)
+![Dominoes](screenshots/dominoes.png)
 ![The Hand](screenshots/hand.png)
 ![Voltage by night](screenshots/voltage_night.png)
 ![Residents](screenshots/style_faces.png)
@@ -51,9 +53,11 @@ The host finds the room code in the Esc menu, with a copy button.
 - **Tiny worlds (be 20 cm or less, press E):** fridge, rug, arcade machine, piano, vending machine, hydrant, wedding cake, suitcase, the bank's lock, and the shoebox.
 - **Shoebox base:** put anything you shrank inside it and it stays. Keep a pizzeria there and the bell delivers.
 - **37 gadgets** from pocketed parts, or coins for missing parts. Wheel, wing, rocket and leg kits turn any furniture into a vehicle; balloons lift anything up to a small building.
-- **8 spectacles:** the Cat, Bath Time, Red Light Green Light, the Big Steal, Size Storm, the Hand, Low Moon (low gravity), and gnomes that move when you look away. One starts by itself about every 7 minutes, or from the map.
-- **5 minigames, alone or together:** hide and seek, sofa race, pigeon joust, car bowling, and Size Golf (grow the ball to go far, shrink it to fit the cup).
-- **Mischief:** 41 silly things worth trying, in the journal. **24 hidden hats**, with riddles in the wardrobe.
+- **10 spectacles:** the Founder (the plaza statue wakes up 170 m tall; climb him and open three valves), Dominoes (18 of them, up to nine storeys), the Cat, Bath Time, Red Light Green Light, the Big Steal, Size Storm, the Hand, Low Moon (low gravity), and gnomes that move when you look away. One starts by itself about every 7 minutes, or from the map.
+- **6 minigames, alone or together:** Sticky Ball (roll up the city, everything is put back), hide and seek, sofa race, pigeon joust, car bowling, and Size Golf (grow the ball to go far, shrink it to fit the cup).
+- **A large red button** on the plaza. The sign asks you not to press it. It only plays harmless jokes, including a pretend crash that ends by itself.
+- **Twelve lost ducklings** within a few blocks of the plaza. They follow you home to the paddling pool.
+- **Mischief:** 50 silly things worth trying, in the journal. **24 hidden hats**, with riddles in the wardrobe.
 - **In the sky:** an airship that prints today's headline, four balloons, and a whale nobody mentions. All can be stood on.
 - **38 residents, 19 quests**, and the main mystery, which begins with Ivo at the clock tower and has three endings.
 
@@ -70,6 +74,7 @@ Measured here without a graphics card, so these are workloads, not frame rates. 
 Automatic resolution (Settings) lowers the render scale if the frame rate drops. `godot --headless --path . --fixed-fps 60 -- --test=perf` repeats the code timings.
 
 ## Decisions
+- The Founder and the dominoes are moved by calculation, not physics, so every player sees the same thing and nothing jams.
 - Each district has its own wall and roof colours, and things strung over its streets.
 - The first goal after the opening is getting your own height back, beside somebody's abandoned lunch.
 - Hats, mischief and records never expire and are never sold.
@@ -104,9 +109,9 @@ Tested automatically:
 - [x] Climb, slide, grapple, glide, ragdoll, drive, boats, flying, bus surfing, riding the metro
 - [x] All 11 tiny worlds load, can be entered and left, and everything in them can be used
 - [x] All 37 gadgets can be made; most effects are checked
-- [x] All 8 spectacles and 5 minigames, start to finish
+- [x] All 10 spectacles and 6 minigames, start to finish
 - [x] Main mystery to all three endings; about half of the quests played through, the rest checked for valid steps
-- [x] Two real game processes: resizing, joust, the cat, pocketing and throwing a friend, a tiny world, clothes, slam, somersault, the Hand and Low Moon
+- [x] Two real game processes: resizing, joust, the cat, pocketing and throwing a friend, a tiny world, clothes, slam, somersault, the Hand, Low Moon, the Founder, dominoes, sticky ball, the button and a duckling
 - [x] The packed game (not Windows itself) runs from menu through the opening to control
 
 Not tested, or known to be thin:

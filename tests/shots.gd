@@ -37,6 +37,7 @@ func _ready() -> void:
 
 func snap(n: String, wait := 9) -> void:
 	RenderingServer.render_loop_enabled = true
+	if Game.args.has("clean") and Game.world and Game.world.hud: Game.world.hud._card_t = 0.0
 	for i in wait:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -551,7 +552,7 @@ func shot_founder() -> void:
 	eye(Vector3(190, 120, 170), s.him.global_position + Vector3.UP * 80, 70)
 	await settle(2)
 	await snap("founder2")
-	eye(s.him.global_transform * Vector3(-20, 200, -50), s.him.global_position + Vector3.UP * 160, 70)
+	eye(s.him.global_transform * Vector3(-26, 138, -62), s.him.global_position + Vector3.UP * 128, 68)
 
 
 func shot_button() -> void:
