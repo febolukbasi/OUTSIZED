@@ -1,0 +1,121 @@
+extends Node
+## Player settings, input map and quality presets. Saved to user://settings.cfg.
+
+signal changed
+
+const PATH := "user://settings.cfg"
+const QUALITY := ["Low", "Medium", "High", "Ultra"]
+
+var data := {
+	"name": "", "hue": -1.0, "token": "",
+	"quality": 2, "fullscreen": false, "vsync": true, "render_scale": 1.0, "fov": 72.0,
+	"sens": 0.25, "invert_y": false, "toggle_sprint": false,
+	"shake": 1.0, "flashes": 1.0, "motion": 1.0, "subtitles": true, "text_scale": 1.0,
+	"master": 0.9, "music": 0.6, "sfx": 0.9,
+	"relay": "", "seen_intro": false,
+}
+
+const KEYS := {
+	"fwd": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D, "jump": KEY_SPACE, "sprint": KEY_SHIFT,
+	"crouch": KEY_CTRL, "interact": KEY_E, "pocket": KEY_F, "grapple": KEY_Q, "gadget": KEY_G,
+	"shrink_self": KEY_Z, "grow_self": KEY_X, "throw": KEY_C, "ragdoll": KEY_R, "chat": KEY_T,
+	"ping": KEY_V, "emote": KEY_B, "bag": KEY_TAB, "journal": KEY_J, "map": KEY_M, "photo": KEY_P,
+	"replay": KEY_O, "yes": KEY_Y, "no": KEY_N, "horn": KEY_H, "menu": KEY_ESCAPE, "hint": KEY_F1, "stats": KEY_F3,
+}
+const MOUSE := {"steal": MOUSE_BUTTON_LEFT, "give": MOUSE_BUTTON_RIGHT, "tether": MOUSE_BUTTON_MIDDLE,
+	"next": MOUSE_BUTTON_WHEEL_DOWN, "prev": MOUSE_BUTTON_WHEEL_UP}
+const PAD := {"jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B, "interact": JOY_BUTTON_X, "pocket": JOY_BUTTON_Y,
+	"grapple": JOY_BUTTON_LEFT_SHOULDER, "gadget": JOY_BUTTON_RIGHT_SHOULDER, "sprint": JOY_BUTTON_LEFT_STICK,
+	"ragdoll": JOY_BUTTON_RIGHT_STICK, "shrink_self": JOY_BUTTON_DPAD_DOWN, "grow_self": JOY_BUTTON_DPAD_UP,
+	"prev": JOY_BUTTON_DPAD_LEFT, "next": JOY_BUTTON_DPAD_RIGHT, "bag": JOY_BUTTON_BACK, "menu": JOY_BUTTON_START}
+
+var transient := false  ## Tests set this so they never write the real settings file.
+
+
+func _enter_tree() -> void:
+	for a: String in KEYS:
+		var e := InputEventKey.new()
+		e.physical_keycode = KEYS[a]
+		_bind(a, e)
+	for a: String in MOUSE:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE[a]
+		_bind(a, e)
+	for a: String in PAD:
+		var e := InputEventJoypadButton.new()
+		e.button_index = PAD[a]
+		_bind(a, e)
+	for ax: Array in [["left", JOY_AXIS_LEFT_X, -1], ["right", JOY_AXIS_LEFT_X, 1], ["fwd", JOY_AXIS_LEFT_Y, -1], ["back", JOY_AXIS_LEFT_Y, 1],
+			["steal", JOY_AXIS_TRIGGER_LEFT, 1], ["give", JOY_AXIS_TRIGGER_RIGHT, 1]]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = ax[1]
+		e.axis_value = ax[2]
+		_bind(ax[0], e)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--test") or a.begins_with("--shot"):
+			transient = true
+	load_file()
+
+
+func _bind(a: String, e: InputEvent) -> void:
+	if not InputMap.has_action(a):
+		InputMap.add_action(a, 0.3)
+	InputMap.action_add_event(a, e)
+
+
+func load_file() -> void:
+	var f := ConfigFile.new()
+	if not transient and f.load(PATH) == OK:
+		for k: String in data:
+			data[k] = f.get_value("s", k, data[k])
+	if data.name == "":
+		data.name = ["Pip", "Marrow", "Doily", "Ladle", "Bunting", "Gusset", "Trellis", "Crumpet"].pick_random()
+	if float(data.hue) < 0.0:
+		data.hue = randf()
+	if data.token == "":
+		data.token = Crypto.new().generate_random_bytes(12).hex_encode()
+	save_file()
+
+
+func save_file() -> void:
+	if transient:
+		return
+	var f := ConfigFile.new()
+	for k: String in data:
+		f.set_value("s", k, data[k])
+	f.save(PATH)
+
+
+func put(k: String, val: Variant) -> void:
+	data[k] = val
+	save_file()
+	apply()
+	changed.emit()
+
+
+func apply() -> void:
+	for b: Array in [["Master", "master"], ["Music", "music"], ["Sfx", "sfx"]]:
+		var i := AudioServer.get_bus_index(b[0])
+		if i >= 0:
+			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(data[b[1]], 0.0001)))
+	if DisplayServer.get_name() == "headless":
+		return
+	if not transient:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if data.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if data.vsync else DisplayServer.VSYNC_DISABLED)
+	var q: int = data.quality
+	var vp := get_viewport()
+	vp.scaling_3d_scale = data.render_scale * [0.67, 0.85, 1.0, 1.0][q]
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if vp.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.use_taa = q >= 2 and vp.scaling_3d_scale >= 0.99
+	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][q]
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
+
+
+func q() -> int:
+	return data.quality
+
+
+func f(k: String) -> float:
+	return data[k]

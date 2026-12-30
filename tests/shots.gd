@@ -1,0 +1,134 @@
+extends Node
+## Renders named views with whatever Vulkan driver is present. Slow on a CPU driver, but it is the real renderer.
+var r: Node
+var cam: Camera3D
+var dir_ := "res://screenshots/"
+
+
+func _ready() -> void:
+	r = get_parent()
+	Settings.data.quality = int(Game.args.get("quality", "2"))
+	Settings.data.vsync = false
+	Settings.apply()
+	# Nothing is drawn while the city loads or streams; loading does not depend on the GPU.
+	RenderingServer.render_loop_enabled = false
+	Net.solo()
+	await r.loading(func() -> bool: return Game.me() != null and Game.world.city.is_loaded_at(Vector3(57, 0, 57)), 90)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_ + "tmp"))
+	for s: String in String(Game.args.shot).split(","):
+		await call("shot_" + s)
+		await snap(s)
+	get_tree().quit()
+
+
+func snap(n: String, wait := 9) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in wait:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(dir_ + ("tmp/" if not Game.args.has("keep") else "") + n + ".png")
+	RenderingServer.render_loop_enabled = false
+	print("shot ", n, " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+
+
+func hour(h: float, day := 3) -> void:
+	Game.time = (day + h / 24.0) * Game.DAY
+
+
+func weather(w: String, wet := 0.0) -> void:
+	var s := Game.world.sky
+	s.force = w
+	s.rainy = {"clear": 0.0, "haze": 0.0, "rain": 0.75, "storm": 1.0}[w]
+	s.stormy = {"clear": 0.0, "haze": 0.0, "rain": 0.35, "storm": 1.0}[w]
+	s.haze = 1.0 if w == "haze" else 0.0
+	s.wet = wet
+
+
+## Free camera.
+func eye(from: Vector3, to: Vector3, fov := 65.0) -> void:
+	if cam == null:
+		cam = Camera3D.new()
+		add_child(cam)
+	cam.far = 4000
+	cam.near = 0.03
+	cam.fov = fov
+	cam.look_at_from_position(from, to)
+	cam.make_current()
+
+
+func own_cam(yaw: float, pitch: float) -> void:
+	Game.me().yaw = yaw
+	Game.me().pitch = pitch
+	Game.me().cam.cam.make_current()
+
+
+func settle(n := 30) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func loaded_near(p: Vector3) -> void:
+	await r.loading(func() -> bool: return Game.world.city.pending.is_empty() and Game.world.city.is_loaded_at(p), 60)
+
+
+func size_player(mm: int) -> void:
+	var p := Game.me()
+	Game.world.props.vault -= mm - p.size_mm
+	p.size_mm = mm
+	p._resize_body()
+	p.shown_h = p.h()
+	p.cam.snap()
+	p.host_sync()
+
+
+func shot_plaza() -> void:
+	hour(17.7)
+	weather("clear")
+	Game.me().teleport(Vector3(50, 0.3, 38))
+	await settle(20)
+	await loaded_near(Vector3(57, 0, 57))
+	own_cam(PI + 0.25, -0.05)
+
+
+func shot_street() -> void:
+	hour(18.1)
+	weather("clear")
+	await settle(10)
+	await loaded_near(Vector3(57, 0, 57))
+	eye(Vector3(9, 2.0, 140), Vector3(6, 9, 20))
+
+
+func shot_rain() -> void:
+	hour(21.0)
+	weather("rain", 1.0)
+	Game.me().teleport(Vector3(607, 0.3, -650))
+	await settle(20)
+	await loaded_near(Vector3(607, 0, -650))
+	eye(Vector3(606, 1.7, -630), Vector3(608, 7, -720))
+
+
+func shot_aerial() -> void:
+	hour(17.4)
+	weather("clear")
+	await settle(10)
+	eye(Vector3(-330, 190, 330), Vector3(60, 20, 20))
+
+
+func shot_tiny() -> void:
+	hour(10.0)
+	weather("clear")
+	size_player(60)
+	Game.me().teleport(Vector3(26.3, 0.93, 84.25))
+	await settle(20)
+	own_cam(-0.6, -0.12)
+
+
+func shot_giant() -> void:
+	hour(17.5)
+	weather("clear")
+	Game.me().teleport(Vector3(7, 0.3, 150))
+	size_player(34000)
+	await settle(20)
+	await loaded_near(Vector3(7, 0, 150))
+	own_cam(0.15, -0.18)

@@ -1,0 +1,9 @@
+.godot/
+/build/
+*.exe
+*.pck
+*.zip
+*.tmp
+.DS_Store
+__pycache__/
+/screenshots/tmp/
