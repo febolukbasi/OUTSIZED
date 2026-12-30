@@ -153,3 +153,40 @@ func shot_faces() -> void:
 	await settle(10)
 	await loaded_near(Vector3(57, 0, 57))
 	eye(Vector3(49.6, 1.5, 36.6), Vector3(49.7, 1.1, 42), 60)
+
+
+## Steps the opening by hand to a given second, because software rendering is far slower than real time.
+func _opening_at(sec: float) -> void:
+	hour(18.5)
+	weather("clear")
+	var o := Opening.new()
+	Game.world.add_child(o)
+	Game.world.opening = o
+	o.begin(Game.me())
+	o.set_process(false)
+	while o.t < sec:
+		o._process(0.05)
+	await settle(8)
+
+
+func shot_open_tram() -> void:
+	await _opening_at(5.9)
+
+
+func shot_open_fly() -> void:
+	await _opening_at(12.0)
+
+
+func shot_open_truth() -> void:
+	await _opening_at(18.6)
+
+
+func shot_talk() -> void:
+	hour(10.0)
+	weather("clear")
+	var at := Game.world.residents.pos("bex")
+	Game.me().teleport(at + Vector3(1.4, 0.2, 1.6))
+	await settle(6)
+	Game.world.hud.dialogue.open("bex")
+	eye(at + Vector3(1.0, 1.7, 2.6), at + Vector3(0, 1.2, 0), 60)
+	await settle(4)

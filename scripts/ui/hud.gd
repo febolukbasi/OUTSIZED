@@ -224,6 +224,12 @@ func _process(d: float) -> void:
 			pings.erase(p)
 	visible = not hidden
 	tracker.text = Quests.tracker()
+	# Only captions during the opening.
+	var film := Game.world.opening != null
+	for c: Control in [draw_c, tracker, toasts]:
+		c.visible = not film
+	if film:
+		news.visible = false
 	draw_c.queue_redraw()
 
 

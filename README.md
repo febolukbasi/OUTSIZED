@@ -2,8 +2,8 @@
 
 A calm, cartoony city where size can be stolen, stored, traded and given away. Godot 4, for 1-8 players.
 
-**Status: early prototype.** Resizing, movement, driving, the city and multiplayer work. There are no residents, quests, gadgets,
-tiny worlds, spectacles, minigames or story yet. See the progress list.
+**Status: early prototype.** Resizing, movement, driving, the city, multiplayer, the tram opening, 12 residents and 5 quests work.
+There are no tiny worlds, gadgets, crafting, minigames or main story yet. See the progress list.
 
 ![Residents](screenshots/style_faces.png)
 
@@ -22,21 +22,26 @@ tiny worlds, spectacles, minigames or story yet. See the progress list.
 | Q, R | Grapple, ragdoll |
 | E, F, C | Ride or carry, pocket, throw (Ctrl+C puts down gently). Mouse wheel picks the pocket item |
 | T, V | Chat, ping |
+| E near a resident, then 1-9 | Talk, choose a reply |
+| Esc | Menu, room code, settings, save and leave |
 
 ## Playing with friends
 - **Same network or a VPN such as Tailscale:** choose "New city, with friends" and share the 10-character code.
 - **Over the internet:** either forward the UDP port (24680), or run the included relay so nobody has to:
   `godot --headless --script tools/relay/relay_server.gd -- --port=24690`. Everyone enters its address in Settings; codes are then 6 letters.
-- **Known gap:** the room code is not shown on the host's screen yet.
+The host finds the room code in the Esc menu, with a copy button.
 
 **For you to decide later:** a small server for the relay (a monthly cost, plus HTTPS for a `wss://` address), or Steam
 (needs a Steamworks account and its app fee). Neither has been set up.
 
 ## Decisions
 - Size is a whole number of millimetres along an object's longest side. A ledger must always sum to zero; tests check it.
-- The look is cartoony and low-stimulation at the owner's request, not realistic. Shake, flashes and warping start low.
+- The look is cartoony and low-stimulation at the owner's request, not realistic, with a light layer of detail that fades with distance. Shake, flashes and warping start low.
 - The metro is elevated, not underground.
 - Players simulate their own movement; the host checks it and decides everything else.
+
+## Windows build
+With the 4.8 export templates installed: `godot --headless --export-release Windows build/windows/OUTSIZED.exe` (about 107 MB, git-ignored).
 
 ## Tests
 - `tests/run.sh` runs everything: logic, two real game processes over ENet, and the same pair through the relay.
@@ -52,10 +57,14 @@ tiny worlds, spectacles, minigames or story yet. See the progress list.
 - [x] Seeded city with 7 districts, chunk streaming, day/night, weather
 - [x] Host/join, reconnecting, relay
 - [ ] Traffic, crowds, metro: running, but no automated tests yet, and riding the metro is unchecked
-- [ ] Saving: written, but not tested
-- [ ] Pause menu, room code display, map, Windows export
-- [ ] Residents, quests, news, pigeon mafia
-- [ ] Tram opening, cat chase, other spectacles
+- [x] Saving and loading
+- [x] Pause menu with room code
+- [x] Tram opening (solo; not tested with several players)
+- [x] 12 residents with routines, relationships, secrets and memories; 5 quests with several solutions; morning news
+- [x] Windows export preset: it builds, but the .exe has never been run on Windows
+- [ ] 22 more residents, and the rest of the quests
+- [ ] Map, journal
+- [ ] Cat chase and the other spectacles
 - [ ] Tiny worlds, gadgets, crafting, shoebox base
 - [ ] Minigames, main mystery, photo mode, replay
 

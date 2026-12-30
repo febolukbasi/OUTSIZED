@@ -11,8 +11,11 @@ func run() -> void:
 	var p := Game.me()
 	# Opening.
 	r.check(w.opening != null and p.frozen, "opening plays for a new player")
+	await r.frames(3)
+	r.check(not w.hud.draw_c.visible, "HUD is hidden during the opening")
 	r.check(await r.until(func() -> bool: return w.opening == null, 40.0), "opening ends on its own")
 	await r.frames(5)
+	r.check(w.hud.draw_c.visible, "HUD returns with control")
 	r.check(p.size_mm == Player.MIN_MM and p.global_position.y > 4.0, "control returns mid-air at 6 cm (y %.1f)" % p.global_position.y)
 	r.check(w.props.audit() == 0, "opening balances the ledger (%d)" % w.props.audit())
 	await r.secs(4.0)

@@ -90,7 +90,7 @@ func _process(d: float) -> void:
 	rig.position = pos
 	rig.basis = Basis.looking_at(Vector3(_dir.x, _dir.y * 0.4, _dir.z).normalized()).scaled(Vector3.ONE * k)
 	var land := smoothstep(RIDE - 1.9, RIDE - 0.1, t)
-	pigeon.position = Vector3(0, 70, 45).lerp(Vector3(0, 5.4, 0.5), land)
+	pigeon.position = Vector3(0, 70, 45).lerp(Vector3(0, 2.3, 0.5), land)
 	pigeon.animate(d, true, 0.0, lerpf(0.3, 1.0, smoothstep(0.62, 0.86, f)))
 	for i in riders.size():
 		riders[i].animate(d, 0.0, "sit" if i % 3 else "walk", t + i, -0.3 if t > RIDE - 1.5 else 0.0)
