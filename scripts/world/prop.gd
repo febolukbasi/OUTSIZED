@@ -84,6 +84,7 @@ func set_shown(mm: float) -> void:
 
 ## Called at the WHOMP: overshoot like a struck spring, then settle.
 func pop(from_mm: float) -> void:
+	set_process(true)
 	_from = from_mm
 	_anim = 0.0
 
@@ -98,6 +99,7 @@ func _process(d: float) -> void:
 		var t := _anim / 0.55
 		if t >= 1.0:
 			_anim = -1.0
+			set_process(not Net.is_host())   # The host moves props with physics, so idle ones cost nothing.
 			vis.scale = Vector3.ONE
 			set_shown(spec.size)
 		else:

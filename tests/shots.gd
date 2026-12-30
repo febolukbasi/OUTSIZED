@@ -327,3 +327,32 @@ func shot_help() -> void:
 	Game.world.hud.stats_on = true
 	Game.world.hud.help_on = true
 	await settle(4)
+
+
+## Where the draw calls and triangles go, per render pass. Counts do not depend on the GPU.
+func shot_budget() -> void:
+	await shot_plaza()
+	RenderingServer.render_loop_enabled = true
+	var w := Game.world
+	_passes("all")
+	await _count()
+	_passes("all")
+	for g: Array in [["residents", [w.residents]], ["traffic+crowd", [w.traffic]], ["props awake", [w.props]], ["city", [w.city]], ["me", [Game.me()]], ["hud", [w.hud]]]:
+		for n: Node in g[1]: n.visible = false
+		await _count()
+		_passes("without " + g[0])
+		for n: Node in g[1]: n.visible = true
+
+
+func _passes(t: String) -> void:
+	var v := get_viewport().get_viewport_rid()
+	var out := t.rpad(24)
+	for k: Array in [["view", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW], ["2d", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS]]:
+		out += "%s: %4d draws %5.0fk tris   " % [k[0], RenderingServer.viewport_get_render_info(v, k[1], RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+			RenderingServer.viewport_get_render_info(v, k[1], RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000.0]
+	print(out)
+
+
+func _count() -> void:
+	for i in 3:
+		await RenderingServer.frame_post_draw

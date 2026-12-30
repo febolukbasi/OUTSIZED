@@ -10,6 +10,7 @@ var uv := PackedVector2Array()
 var uv2 := PackedVector2Array()
 var idx := PackedInt32Array()
 var xf := Transform3D.IDENTITY
+var detail := 1.0          ## Below 1 builds round parts from fewer segments.
 
 
 func at(pos: Vector3, rot_deg := Vector3.ZERO, scl := Vector3.ONE) -> MeshKit:
@@ -93,6 +94,7 @@ func box(p: Vector3, s: Vector3, col: Color, m := Vector2(0.7, 0.0), bevel := 0.
 
 ## Revolves a (radius, y) profile around Y. Repeat a point to get a hard edge.
 func lathe(p: Vector3, prof: Array, col: Color, m := Vector2(0.6, 0.0), seg := 16) -> MeshKit:
+	seg = maxi(4, int(seg * detail))
 	var rows: Array = []
 	for i in prof.size():
 		var a: Vector2 = prof[i]
@@ -123,7 +125,7 @@ func cyl(p: Vector3, r: float, h: float, col: Color, m := Vector2(0.6, 0.0), seg
 
 func ball(p: Vector3, r: Vector3, col: Color, m := Vector2(0.6, 0.0), seg := 16) -> MeshKit:
 	var prof: Array = []
-	var rn := maxi(6, seg / 2)
+	var rn := maxi(6 if detail >= 1.0 else 3, int(seg * detail) / 2)
 	for i in rn + 1:
 		var a := -PI / 2 + PI * i / rn
 		prof.append(Vector2(maxf(cos(a), 0.0), sin(a)))
@@ -136,6 +138,7 @@ func ball(p: Vector3, r: Vector3, col: Color, m := Vector2(0.6, 0.0), seg := 16)
 
 ## Lofts ellipses [center, rx, ry] along a path. Good for animals, sausages and limbs.
 func loft(rings: Array, col: Color, m := Vector2(0.7, 0.0), seg := 14) -> MeshKit:
+	seg = maxi(4, int(seg * detail))
 	var rows: Array = []
 	var side := Vector3.ZERO
 	for i in rings.size():
@@ -195,7 +198,14 @@ func arrays() -> Array:
 
 
 func mesh(mat: Material = null) -> ArrayMesh:
+	var m := mat if mat else Mats.prop()
+	if idx.size() > 900 and DisplayServer.get_name() != "headless":
+		# Simplified versions for distance, picked by the renderer by size on screen.
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays(), [], {}, m)
+		im.generate_lods(25.0, 60.0, [])
+		return im.get_mesh()
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays())
-	am.surface_set_material(0, mat if mat else Mats.prop())
+	am.surface_set_material(0, m)
 	return am

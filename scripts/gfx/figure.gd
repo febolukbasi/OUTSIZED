@@ -10,6 +10,8 @@ var leg := []
 var glider: MeshInstance3D
 var sizer: MeshInstance3D
 var phase := 0.0
+var _parts: Array[MeshInstance3D] = []
+var _shade := true
 var _w := {}       ## smoothed pose weights
 
 
@@ -97,12 +99,22 @@ func _node(p: Node3D, at: Vector3) -> Node3D:
 	return n
 
 
+## People far away keep their shape but stop casting shadows, which cost four draws a limb.
+func shadows(on: bool) -> void:
+	if on == _shade:
+		return
+	_shade = on
+	for mi: MeshInstance3D in _parts:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _part(p: Node3D, k: MeshKit) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var mi := MeshInstance3D.new()
 	mi.mesh = k.mesh()
 	p.add_child(mi)
+	_parts.append(mi)
 
 
 ## The Sizer: a brass-and-glass hand device whose core glows with stored size.

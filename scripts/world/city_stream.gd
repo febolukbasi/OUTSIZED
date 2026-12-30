@@ -242,10 +242,11 @@ func _multimesh(n: Node3D, info: Dictionary, sps: Array) -> void:
 		biggest = maxi(biggest, sp.size)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
+	mi.set_meta("kind", kind)
 	if biggest < SMALL:
 		mi.visibility_range_end = clampf(biggest * 0.12, 25.0, 130.0) * [0.7, 1.0, 1.4, 2.0][Settings.q()]
 		mi.visibility_range_end_margin = 6.0
-	if biggest < 400:
+	if biggest < 700:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(mi)
 

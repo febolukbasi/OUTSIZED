@@ -71,23 +71,26 @@ func _ready() -> void:
 		mi.custom_aabb = AABB(Vector3(-1300, -5, -1300), Vector3(2600, 60, 2600))
 		add_child(mi)
 		mm[k] = m
-	for i in 3:
+	for i in 6:   # Three looks up close, then the same three simplified and shadowless for distance.
 		var m := MultiMesh.new()
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.use_custom_data = true
-		m.mesh = _person(i)
+		m.mesh = _person(i % 3, 1.0 if i < 3 else 0.42)
 		m.instance_count = 220
 		m.visible_instance_count = 0
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = m
 		mi.custom_aabb = AABB(Vector3(-1300, -5, -1300), Vector3(2600, 60, 2600))
+		if i >= 3:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		peds.append(m)
 
 
 ## One-piece walker mesh; the shader swings the limbs. COLOR.a: 0 coat, .5 trousers, 1 as painted.
-func _person(i: int) -> Mesh:
+func _person(i: int, detail := 1.0) -> Mesh:
 	var k := MeshKit.new()
+	k.detail = detail
 	var skin: Color = [Color(0.85, 0.65, 0.5), Color(0.45, 0.3, 0.2), Color(0.65, 0.45, 0.32)][i]
 	var coat := Color(1, 1, 1, 0.0)
 	var tr := Color(1, 1, 1, 0.5)
@@ -183,11 +186,14 @@ func _process(d: float) -> void:
 		_near = []
 	if not _head:
 		var n := {"car": 0, "taxi": 0, "van": 0, "bus": 0}
-		for e: Array in _near:
+		_view()
+		for e: Array in ([] if p.zone != "" else _near):
 			var k := kind_of(e[1])
 			if n[k] >= 90 or gone.has(e[1]):
 				continue
 			var xf := car_xf(e[1], t)
+			if not _seen(xf.origin, 14.0):
+				continue
 			xf.origin.y += PropDefs.dims_of(k).y * 0.5
 			var m: MultiMesh = mm[k]
 			m.set_instance_transform(n[k], xf)
@@ -197,6 +203,26 @@ func _process(d: float) -> void:
 			(mm[k] as MultiMesh).visible_instance_count = n[k]
 		_crowd(cp, t, p)
 
+
+
+## Cheap view test for things drawn in one big batch, which the engine cannot cull one by one.
+var _eye := Vector3.ZERO
+var _fwd := Vector3.FORWARD
+var _cone := 0.0
+
+
+func _view() -> void:
+	var c := get_viewport().get_camera_3d()
+	if c:
+		_eye = c.global_position
+		_fwd = -c.global_basis.z
+		_cone = cos(minf(deg_to_rad(c.fov) * 0.98 + 0.12, 1.5))
+
+
+func _seen(at: Vector3, slack: float) -> bool:
+	var v := at - _eye
+	var l := v.length()
+	return l < slack * 1.6 or v.dot(_fwd) > _cone * l - slack
 
 
 func _physics_process(d: float) -> void:
@@ -287,10 +313,12 @@ func ped_state(c: Vector2i, i: int, t: float) -> Array:
 
 func _crowd(cp: Vector3, t: float, p: Player) -> void:
 	var c0 := CityGen.chunk_of(cp)
-	var n := [0, 0, 0]
+	var n := [0, 0, 0, 0, 0, 0]
+	var close: float = 16.0 * [0.6, 1.0, 1.5, 2.5][Settings.q()]
+	var far: float = (110.0 + p.h() * 6.0) * [0.6, 0.85, 1.0, 1.4][Settings.q()]
 	var hr := Game.hour()
 	var busy := clampf(1.0 - absf(hr - 14.5) / 11.0, 0.12, 1.0) * (0.5 if Game.world.sky.rainy > 0.4 else 1.0)
-	if Game.world.flood > 0.2:
+	if Game.world.flood > 0.2 or p.zone != "":
 		busy = 0.0
 	for x in range(-1, 2):
 		for z in range(-1, 2):
@@ -300,9 +328,14 @@ func _crowd(cp: Vector3, t: float, p: Player) -> void:
 			for i in int(PEDS * busy):
 				var s := ped_state(c, i, t)
 				var g: int = s[3] % 3
+				var pos: Vector3 = s[0]
+				var away_ := pos.distance_to(_eye)
+				if away_ > far or not _seen(pos, 3.0):
+					continue
+				if away_ > close:
+					g += 3
 				if n[g] >= 220:
 					continue
-				var pos: Vector3 = s[0]
 				var hop := 0.0
 				if p.sc() > 3.0:
 					var dd := pos.distance_to(p.global_position)
@@ -317,7 +350,7 @@ func _crowd(cp: Vector3, t: float, p: Player) -> void:
 				col.a = maxf(s[2], 0.02)
 				peds[g].set_instance_custom_data(n[g], col)
 				n[g] += 1
-	for g in 3:
+	for g in 6:
 		peds[g].visible_instance_count = n[g]
 	_bark -= get_process_delta_time()
 	if _bark <= 0.0 and busy > 0.0 and p.zone == "":

@@ -125,7 +125,7 @@ func _process(d: float) -> void:
 		var at: Vector3 = st[0] + Vector3.UP * CityGen.KERB
 		var root: Node3D = n.root
 		root.position = at
-		var hide := asleep(id) or p.city_pos().distance_to(at) > 180.0
+		var hide := asleep(id) or p.city_pos().distance_to(at) > 90.0 + 5.0 * p.h()
 		root.visible = not hide
 		var sz := size_of(id) / 1000.0
 		(n.shape as CollisionShape3D).disabled = hide
@@ -149,6 +149,7 @@ func _process(d: float) -> void:
 		if n.model is Figure:
 			n.model.scale = Vector3.ONE * n.shown / 1.8
 			var look := clampf((p.eye().y - at.y - sz) * 0.12, -0.6, 1.0) if near else 0.0
+			(n.model as Figure).shadows(p.city_pos().distance_to(at) < 22.0 + p.h() * 2.0)
 			(n.model as Figure).animate(d, st[1] * PACE / 1.2, "walk", Game.time + n.yaw, look)
 		else:
 			n.model.scale = Vector3.ONE * n.shown / 0.93

@@ -42,12 +42,8 @@ common/max_physics_steps_per_frame=4
 
 [rendering]
 renderer/rendering_method="forward_plus"
-anti_aliasing/quality/use_taa=true
 occlusion_culling/use_occlusion_culling=true
 lights_and_shadows/directional_shadow/size=4096
-environment/volumetric_fog/volume_size=64
-environment/volumetric_fog/volume_depth=64
-global_illumination/gi/use_half_resolution=true
 environment/defaults/default_clear_color=Color(0.4, 0.5, 0.6, 1)
 
 [shader_globals]

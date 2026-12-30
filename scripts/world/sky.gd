@@ -19,6 +19,7 @@ var haze := 0.0
 var flash := 0.0
 var force := ""             ## Spectacles and tests can pin the weather.
 var _head := false
+var _thin := 1.0
 
 
 func _ready() -> void:
@@ -79,7 +80,11 @@ func quality() -> void:
 	env.ssao_enabled = q >= 2
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 0.8
-	sun.directional_shadow_max_distance = [120.0, 180.0, 260.0, 420.0][q]
+	sun.directional_shadow_max_distance = [70.0, 120.0, 170.0, 380.0][q]
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 1 else DirectionalLight3D.SHADOW_ORTHOGONAL)
+	sun.directional_shadow_blend_splits = q >= 2
+	env.glow_enabled = q >= 1
+	_thin = [0.35, 0.6, 1.0, 1.0][q]
 
 
 func _particles() -> void:
@@ -198,7 +203,7 @@ func _process(d: float) -> void:
 		return
 	var rs := clampf(p.view_scale() if p else 1.0, 0.05, 8.0)
 	rain.emitting = rainy > 0.1 and not inside
-	rain.amount_ratio = rainy
+	rain.amount_ratio = rainy * _thin
 	rain.global_position = c.global_position + Vector3(0, 8.0 * rs, 0) - c.global_basis.z * Vector3(1, 0, 1) * 5.0 * rs
 	rain.scale = Vector3.ONE * rs
 	# Rain is loud and slow at ant scale: huge drops, seen one at a time.

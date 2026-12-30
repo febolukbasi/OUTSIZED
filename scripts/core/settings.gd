@@ -8,7 +8,7 @@ const QUALITY := ["Low", "Medium", "High", "Ultra"]
 
 var data := {
 	"name": "", "hue": -1.0, "token": "",
-	"quality": 2, "fullscreen": false, "vsync": true, "render_scale": 1.0, "fov": 72.0,
+	"quality": 2, "fullscreen": false, "vsync": true, "render_scale": 1.0, "auto_res": true, "fov": 72.0,
 	"sens": 0.25, "invert_y": false, "toggle_sprint": false,
 	"shake": 0.4, "flashes": 0.4, "motion": 0.6, "subtitles": true, "text_scale": 1.0,
 	"master": 0.9, "music": 0.6, "sfx": 0.9,
@@ -68,6 +68,8 @@ func load_file() -> void:
 	if not transient and f.load(PATH) == OK:
 		for k: String in data:
 			data[k] = f.get_value("s", k, data[k])
+	else:
+		_guess()
 	if data.name == "":
 		data.name = ["Pip", "Marrow", "Doily", "Ladle", "Bunting", "Gusset", "Trellis", "Crumpet"].pick_random()
 	if float(data.hue) < 0.0:
@@ -105,12 +107,54 @@ func apply() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if data.vsync else DisplayServer.VSYNC_DISABLED)
 	var q: int = data.quality
 	var vp := get_viewport()
-	vp.scaling_3d_scale = data.render_scale * [0.67, 0.85, 1.0, 1.0][q]
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if vp.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
-	vp.use_taa = q >= 2 and vp.scaling_3d_scale >= 0.99
+	_scale()
+	# Flat colours and crisp shapes want MSAA; temporal blending only smears the crowds.
+	vp.use_taa = false
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X][q]
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.mesh_lod_threshold = [5.0, 3.0, 1.5, 0.8][q]
 	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][q]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
+
+
+func _scale() -> void:
+	var vp := get_viewport()
+	vp.scaling_3d_scale = clampf(data.render_scale * [0.75, 0.9, 1.0, 1.0][data.quality] * (_auto if data.auto_res else 1.0), 0.4, 1.0)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if vp.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+
+
+var _auto := 1.0
+var _slow := 0.0
+var _quick := 0.0
+
+
+## Automatic resolution: trades a little sharpness for smoothness when the graphics card falls behind.
+func _process(d: float) -> void:
+	if transient or not data.auto_res or DisplayServer.get_name() == "headless" or Game.world == null or not DisplayServer.window_is_focused():
+		return
+	var fps := Engine.get_frames_per_second()
+	_slow = _slow + d if fps < 52 and fps > 1 else 0.0
+	_quick = _quick + d if fps >= 58 else 0.0
+	if _slow > 2.0 and _auto > 0.61:
+		_auto -= 0.1
+	elif _quick > 25.0 and _auto < 0.99:
+		_auto += 0.1
+	else:
+		return
+	_slow = 0.0
+	_quick = -20.0 if _auto < 0.99 else 0.0   # Climb back slowly, so it never flickers between two sizes.
+	_scale()
+
+
+## First run only: start at a level the graphics card is likely to manage.
+func _guess() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	match RenderingServer.get_video_adapter_type():
+		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: data.quality = 2
+		RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU: data.quality = 0
+		_: data.quality = 1
 
 
 func q() -> int:
