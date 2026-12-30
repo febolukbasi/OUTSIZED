@@ -119,8 +119,12 @@ func _process(d: float) -> void:
 	if p == null:
 		return
 	var h := Game.hour()
+	var k := Engine.get_process_frames()
 	for id: String in ids:
+		k += 1
 		var n: Dictionary = nodes[id]
+		if not n.root.visible and k % 12:
+			continue     # Out of sight: look in on them five times a second.
 		var st := place(id, h)
 		var at: Vector3 = st[0] + Vector3.UP * CityGen.KERB
 		var root: Node3D = n.root

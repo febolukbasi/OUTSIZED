@@ -83,8 +83,22 @@ func _exit_tree() -> void:
 		Game.world = null
 
 
+## Builds every small model behind the loading screen, so meeting your first piano never costs a frame.
+func _warm() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var t := Time.get_ticks_msec()
+	for k: String in PropDefs.K:
+		if not PropDefs.is_building(k):
+			PropDefs.mesh(k, 0, PropDefs.K[k][1])
+		if Time.get_ticks_msec() - t > 25:
+			await get_tree().process_frame
+			t = Time.get_ticks_msec()
+
+
 func _city_ready() -> void:
 	started = true
+	_warm()
 	if Net.is_host() and not Game.loaded.is_empty():
 		_restore(Game.loaded)
 	Net.announce_ready()
