@@ -1,0 +1,159 @@
+extends Node
+## Each spectacle: starts, does its thing, can be won, and leaves the ledger and the city as it should.
+var r: Node
+var w: World
+var p: Player
+
+
+func run() -> void:
+	Net.solo()
+	r.check(await r.ready_world(), "world loads")
+	w = Game.world
+	p = Game.me()
+	await r.frames(20)
+	await call(Game.args.part)
+	r.check(w.props.audit() == 0, "final ledger (%d)" % w.props.audit())
+
+
+func cat() -> void:
+	r.check(w.shows.start("cat"), "cat starts")
+	var cat: Beast = (w.shows.cur as ShowCat).cat
+	r.check("laser" in p.gadgets, "everyone gets a laser")
+	r.check(w.props.audit() == 0, "cat ledger (%d)" % w.props.audit())
+	var pounced := [false]
+	var watch := func(e: Dictionary) -> void: if e.type == "pounce": pounced[0] = true
+	Events.happened.connect(watch)
+	var from := cat.global_position
+	for i in 240:
+		w.gadgets._dot(Vector3(110, 0, 7), 1)
+		await r.frames(2)
+	r.check(cat.global_position.distance_to(from) > 40.0, "cat follows the dot (%.0f m)" % cat.global_position.distance_to(from))
+	r.check(await _dot_until(func() -> bool: return pounced[0], Vector3(70, 0, 30), 12.0), "cat pounces")
+	p.teleport(cat.global_position + Vector3(0, cat.shown * 0.8, 3))
+	w.gadgets.dot_t = 0.0
+	await r.secs(1.0)
+	r.check(p.global_position.y > 15.0, "a player can ride on its back (y %.1f)" % p.global_position.y)
+	r.check(await _dot_until(func() -> bool: return w.shows.cur == null, ShowCat.SUN, 90.0), "leading it to the sun wins")
+	r.check(w.props.audit() == 0, "cat ledger after (%d)" % w.props.audit())
+	# Shrinking a cat also works.
+	w.shows.start("cat")
+	cat = (w.shows.cur as ShowCat).cat
+	p.cap_mm = 60000
+	await r.go(cat.global_position + Vector3(12, 1, 0))
+	w.shows.req_zap.rpc_id(1, 600, false, 1.0)
+	await r.secs(0.4)
+	r.check(w.shows.cur == null and p.tank_mm > 40000, "shrinking the cat wins (%d stored)" % p.tank_mm)
+	r.check(w.props.audit() == 0, "shrunk cat ledger (%d)" % w.props.audit())
+
+
+func flood() -> void:
+	await r.go(Vector3(57, 0.4, 40))
+	w.shows.start("flood")
+	await r.secs(24.0)
+	r.check(w.flood > 1.5, "streets are flooded (%.1f)" % w.flood)
+	r.check(p.mode == Player.M.SWIM, "players swim")
+	var ducks: Array = w.shows.cur.data.ducks
+	r.check(w.props.pos_of(ducks[0]).y > 0.8, "ducks float (%.1f)" % w.props.pos_of(ducks[0]).y)
+	await r.go(w.props.pos_of(ducks[0]) + Vector3(2.5, 0.5, 0))
+	w.players.req_ride.rpc_id(1, ducks[0])
+	await r.frames(5)
+	r.check(p.mode == Player.M.DRIVE, "aboard a duck")
+	var foe := w.props.node(ducks[1])
+	foe.global_position = p.global_position + p.forward() * 14.0 + Vector3.UP
+	foe.linear_velocity = Vector3.ZERO
+	r.press("fwd")
+	r.check(await r.until(func() -> bool: return w.shows.cur.data.score.get(1, 0) > 0, 8.0), "ramming scores")
+	r.press("fwd", false)
+	w.players.req_dismount.rpc_id(1)
+	await r.go(ShowFlood.TUB + Vector3(0, 11, 0))
+	w.shows.req_use.rpc_id(1, 600)
+	await r.frames(5)
+	r.check(w.shows.cur == null and w.flood < -50.0, "pulling the plug drains the city")
+	r.check(w.props.audit() == 0, "flood ledger (%d)" % w.props.audit())
+
+
+func toys() -> void:
+	await r.go(Vector3(35, 0.4, 45))
+	w.shows.start("toys")
+	var toys := w.shows.cur as ShowToys
+	var from := toys.beasts[1].global_position
+	await r.until(func() -> bool: return toys.is_red(), 10.0)
+	await r.frames(3)
+	var held := toys.beasts[1].global_position
+	r.check(held.distance_to(from) > 5.0, "robots walk on green (%.0f m)" % held.distance_to(from))
+	await r.secs(1.2)
+	r.check(toys.beasts[1].global_position.distance_to(held) < 0.1, "robots stop on red")
+	var caught := [false]
+	var watch2 := func(e: Dictionary) -> void: if e.type == "caught": caught[0] = true
+	Events.happened.connect(watch2)
+	toys.beasts[1].global_position = Vector3(107, 0, 60)
+	await r.until(func() -> bool: return not toys.is_red(), 10.0)
+	await r.until(func() -> bool: return toys.is_red(), 10.0)
+	r.press("fwd")
+	r.check(await r.until(func() -> bool: return caught[0], 3.0), "moving on red gets you out")
+	r.press("fwd", false)
+	for i in 3:
+		await r.until(func() -> bool: return p.mode != Player.M.RAG, 8.0)
+		p.teleport(toys.beasts[i].global_position + Vector3(toys.beasts[i].shown * 0.4, 1, 0))
+		await r.frames(3)
+		w.shows.req_use.rpc_id(1, 600 + i)
+		await r.frames(3)
+	r.check(w.shows.cur == null, "tagging all three wins")
+	r.check(w.props.audit() == 0, "toy ledger (%d)" % w.props.audit())
+
+
+func suitcase() -> void:
+	await r.go(Vector3(66, 0.5, 80))
+	w.shows.start("suitcase")
+	await r.frames(10)
+	var ids: Array = w.shows.cur.data.ids
+	r.check(ids.size() > 0 and w.props.node(ids[0]) == null, "%d buildings are gone" % ids.size())
+	var case_id: int = w.shows.cur.data.case
+	var c0 := w.props.pos_of(case_id)
+	await r.secs(4.0)
+	r.check(w.props.pos_of(case_id).distance_to(c0) > 2.0, "the suitcase runs (%.1f m)" % w.props.pos_of(case_id).distance_to(c0))
+	p.host_resize(150, p)
+	await r.secs(0.4)
+	p.teleport(w.props.pos_of(case_id) + Vector3(1.2, 0, 0))
+	w.interiors.req_enter.rpc_id(1, case_id)
+	await r.frames(8)
+	r.check(p.zone == "suitcase", "inside the luggage")
+	for i in 3:
+		for id: int in w.interiors.things:
+			if w.interiors.things[id].key == "latch:%d" % i:
+				p.teleport(w.interiors.things[id].pos + Vector3(0, 0.5, 3))
+				await r.frames(2)
+				w.interiors.req_use.rpc_id(1, id)
+				await r.frames(5)
+				break
+	await r.frames(10)
+	r.check(w.shows.cur == null and w.props.spec(ids[0]).slot == Props.WORLD, "three latches put the street back")
+	r.check(p.zone == "", "and players come out")
+	r.check(w.props.audit() == 0, "suitcase ledger (%d)" % w.props.audit())
+
+
+func storm() -> void:
+	await r.go(Vector3(30, 0.5, 16.6))
+	w.shows.start("storm")
+	await r.secs(22.0)
+	var st := w.shows.cur as ShowStorm
+	r.check(st.hits >= 4, "lightning strikes (%d)" % st.hits)
+	r.check(w.props.audit() == 0, "storm ledger (%d)" % w.props.audit())
+	st.hits = 20
+	st.next = 0.0
+	await r.secs(2.0)
+	r.check(st.finale != 0 and w.props.spec(st.finale).size > 20000, "the Hot Dog is a landmark")
+	r.check(await r.until(func() -> bool: return w.shows.cur == null, 25.0), "the storm passes")
+	r.check(w.sky.force == "", "weather released")
+	r.check(w.props.audit() == 0, "final ledger (%d)" % w.props.audit())
+
+
+func _dot_until(f: Callable, at: Vector3, limit: float) -> bool:
+	var t := 0.0
+	while t < limit:
+		if f.call():
+			return true
+		w.gadgets._dot(at, 1)
+		await r.frames(4)
+		t += 4.0 / 60.0
+	return false

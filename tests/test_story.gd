@@ -26,8 +26,9 @@ func run() -> void:
 		r.check(Cast.ALL.has(d.giver), q + " giver exists")
 		for s: Dictionary in d.stages:
 			for way: Dictionary in s.ways:
+				if way.has("npc") and _room_person(way.npc): r.check(way.say.length() > 0, "room line")
 				r.check(way.next is String or way.next < d.stages.size(), q + " next stage exists")
-				r.check(way.has("when") or Cast.ALL.has(way.npc), q + " way has a trigger")
+				r.check(way.has("when") or Cast.ALL.has(way.npc) or _room_person(way.npc), q + " way has a trigger")
 	for id: String in Cast.ALL:
 		for e: Array in Cast.ALL[id].day:
 			r.check(Cast.SPOTS.has(e[1]), "%s spot %s" % [id, e[1]])
@@ -101,3 +102,7 @@ func _say(npc: String, key: String) -> void:
 	await r.go(w.residents.pos(npc) + Vector3(1.2, 0.2, -1.0))
 	w.quests.req_choice.rpc_id(1, npc, key)
 	await r.frames(3)
+
+
+func _room_person(k: String) -> bool:
+	return FileAccess.get_file_as_string("res://scripts/zones/rooms.gd").contains('r.person("%s"' % k)

@@ -237,7 +237,7 @@ func _process(d: float) -> void:
 		if p.t <= 0.0:
 			pings.erase(p)
 	visible = not hidden
-	tracker.text = Quests.tracker()
+	tracker.text = (Game.world.shows.cur.status + "\n\n" if Game.world.shows.cur else "") + Quests.tracker()
 	# Only captions during the opening.
 	var film := Game.world.opening != null
 	for c: Control in [draw_c, tracker, toasts]:

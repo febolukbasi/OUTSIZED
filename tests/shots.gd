@@ -242,3 +242,50 @@ func shot_sofa() -> void:
 	p.set_physics_process(false)
 	await settle(4)
 	eye(p.position + Vector3(4, 1.8, 4.5), p.position + Vector3(0, 0.6, 0), 60)
+
+
+func _show(k: String, hr: float) -> Show:
+	Game.world.bag.close()
+	hour(hr)
+	weather("clear")
+	Game.world.shows.start(k)
+	Game.world.set_physics_process(true)
+	return Game.world.shows.cur
+
+
+func shot_cat() -> void:
+	var s := _show("cat", 17.6) as ShowCat
+	Game.me().teleport(Vector3(107, 0.3, 40))
+	s.cat.global_position = Vector3(107, 0, -30)
+	s.cat.net_pos = s.cat.global_position
+	Game.world.gadgets._dot(Vector3(107, 0, 25), 1)
+	await settle(5)
+	eye(Vector3(110, 3, 55), Vector3(107, 24, -30), 75)
+
+
+func shot_flood() -> void:
+	var s := _show("flood", 16.0)
+	Game.me().teleport(Vector3(20, 3, 30))
+	s.t0 -= 60.0
+	await settle(8)
+	eye(Vector3(24, 9, 30), Vector3(58, 3, 70), 75)
+
+
+func shot_toys() -> void:
+	var s := _show("toys", 11.0) as ShowToys
+	Game.me().teleport(Vector3(57, 0.3, 40))
+	s.beasts[0].global_position = Vector3(7, 0, -10)
+	s.beasts[1].global_position = Vector3(107, 0, 10)
+	await settle(5)
+	eye(Vector3(57, 5, 75), Vector3(57, 14, 0), 80)
+
+
+func shot_storm() -> void:
+	var s := _show("storm", 19.0) as ShowStorm
+	Game.me().teleport(Vector3(40, 0.3, 40))
+	await settle(3)
+	s.hits = 20
+	s._hotdog()
+	await settle(8)
+	s.bolt(Vector3(57, 25, 84))
+	eye(Vector3(35, 6, 40), Vector3(57, 14, 84), 75)

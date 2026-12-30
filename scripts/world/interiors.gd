@@ -61,7 +61,8 @@ func register(room: Room, key: String, title: String, hint: String, p: Vector3, 
 ## Rooms change to match the story, so rebuild one after its state changes.
 func rebuild(z: String) -> void:
 	if rooms.has(z):
-		(rooms[z] as Room).queue_free()
+		# Free it now: the new room registers the same things under the same ids.
+		(rooms[z] as Room).free()
 		rooms.erase(z)
 		room(z)
 

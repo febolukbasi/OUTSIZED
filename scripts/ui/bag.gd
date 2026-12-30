@@ -134,7 +134,7 @@ func _journal() -> void:
 		if met.has(id):
 			var c: Dictionary = Cast.ALL[id]
 			_text(m, c.name, 19)
-			var line: String = c.job + ". Around now: " + Game.world.residents.whereabouts(id) + "."
+			var line: String = c.job + ". Lives: " + Cast.home_of(id) + ". Now: " + Game.world.residents.whereabouts(id) + "."
 			_text(m, line, 14, Color(Hud.INK, 0.6))
 			var mem := Game.world.residents.memory_line(id)
 			if mem != "":

@@ -10,7 +10,7 @@ static func sh(shader_name: String, params := {}) -> ShaderMaterial:
 	if not _m.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % shader_name)
-		if shader_name in ["prop", "facade", "ground"]:
+		if shader_name in ["prop", "facade", "ground", "water"]:
 			m.set_shader_parameter("noise_tex", noise())
 		for k: String in params:
 			m.set_shader_parameter(k, params[k])

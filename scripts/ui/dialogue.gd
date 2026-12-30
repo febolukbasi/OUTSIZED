@@ -27,7 +27,7 @@ func open(id: String) -> void:
 	var r := Game.world.residents
 	var line := r.memory_line(id) if randf() < 0.6 else ""
 	if line == "":
-		line = c.lines.pick_random()
+		line = Cast.AFTER.get(Game.flags.get("ending", ""), {}).get(id, c.lines).pick_random()
 	_show(line)
 	if c.get("model", "") == "pigeon":
 		Sfx.play("coo", r.pos(id), 0, 1.0, 12)
@@ -56,10 +56,15 @@ func _show(line: String) -> void:
 	text_l.custom_minimum_size.x = 820
 	box.add_child(text_l)
 	opts = Quests.options(npc if npc != "" else simple.key)
-	for q: String in QuestData.ALL:
-		if QuestData.ALL[q].giver == npc and str(Quests.stage(q)) == "done" and not _asked.has(npc + "s"):
-			opts.append(["secret", "Tell me something true."])
-			break
+	# People open up once you have helped them, or once word gets round that you help people.
+	var helped := 0
+	var mine := false
+	for q: String in Quests.state():
+		if str(Quests.stage(q)) == "done":
+			helped += 1
+			mine = mine or QuestData.ALL[q].giver == npc
+	if npc != "" and (mine or helped >= 4) and not _asked.has(npc + "s"):
+		opts.append(["secret", "Tell me something true."])
 	for o: String in c.rel:
 		if not _asked.has(npc + o):
 			opts.append(["rel:" + o, "What do you think of %s?" % Cast.ALL[o].name])

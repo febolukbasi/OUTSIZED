@@ -13,6 +13,7 @@ var hud: Hud
 var residents: Residents
 var quests: Quests
 var gadgets: Gadgets
+var shows: Shows
 var bag: Bag
 var pause: PauseMenu
 var opening: Opening
@@ -45,6 +46,9 @@ func _ready() -> void:
 	add_child(quests)
 	pause = PauseMenu.new()
 	add_child(pause)
+	shows = Shows.new()
+	shows.name = "Shows"
+	add_child(shows)
 	bag = Bag.new()
 	add_child(bag)
 	gadgets = Gadgets.new()
@@ -80,6 +84,7 @@ func _peer_ready(id: int) -> void:
 
 func sync_to(id: int) -> void:
 	_env.rpc_id(id, flood, Game.flags, sky.force)
+	shows.send_to(id)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -238,13 +243,18 @@ func req_link(from: int, to: int, c: float) -> void:
 
 
 func actor_zapped(id: int, give: bool, c: float) -> void:
-	residents.req_zap.rpc_id(1, id, give, c)
+	if id >= 600 and id < 700:
+		shows.req_zap.rpc_id(1, id, give, c)
+	else:
+		residents.req_zap.rpc_id(1, id, give, c)
 
 
 func actor_used(id: int) -> void:
 	if residents.by_index(id) != "":
 		hud.dialogue.open(residents.by_index(id))
 		residents.req_met.rpc_id(1, residents.by_index(id))
+	elif id >= 600 and id < 700:
+		shows.req_use.rpc_id(1, id)
 	else:
 		interiors.use(id)
 

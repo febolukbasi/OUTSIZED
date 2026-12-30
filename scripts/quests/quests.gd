@@ -3,6 +3,8 @@ extends Node
 ## Host-run quest logic on top of QuestData, plus the morning news. State lives in Game.flags, so it saves and replicates.
 
 var _news_day := 0
+var _pending := ""             ## Spectacle promised by a quest, waiting for its turn.
+var _pend_t := 0.0
 
 
 func _ready() -> void:
@@ -51,6 +53,8 @@ func _advance(q: String, w: Dictionary, peer: int) -> void:
 	Game.world.set_flag("quests", st)
 	if w.has("how"):
 		Events.emit_event("feat", {"peer": peer, "how": w.how, "quest": q})
+	if w.has("ending"):
+		_ending(w.ending)
 	if w.has("text"):
 		_say.rpc(w.text)
 	if w.next is String and w.next == "done":
@@ -78,7 +82,7 @@ static func options(npc: String) -> Array:
 	var out := []
 	for q: String in QuestData.ALL:
 		var s: Variant = stage(q)
-		if s == null and QuestData.ALL[q].giver == npc:
+		if s == null and QuestData.ALL[q].giver == npc and QuestData.ALL[q].get("needs", []).all(func(n: String) -> bool: return str(stage(n)) == "done"):
 			out.append([q + ":offer", "What do you need?"])
 		elif s is int:
 			var ways: Array = QuestData.ALL[q].stages[s].ways
@@ -115,6 +119,8 @@ func req_choice(npc: String, key: String) -> void:
 		st[k[0]] = 0
 		Game.world.set_flag("quests", st)
 		_begun.rpc(QuestData.ALL[k[0]].title)
+		_pending = QuestData.ALL[k[0]].get("do", "")
+		_pend_t = 6.0
 	else:
 		_advance(k[0], QuestData.ALL[k[0]].stages[int(k[1])].ways[int(k[2])], p.peer)
 
@@ -133,11 +139,67 @@ static func tracker() -> String:
 	return "\n\n".join(a.slice(0, 3))
 
 
+# --- The main mystery ------------------------------------------------------------------------------
+
+## Host, every morning: a sliver off the top of every landmark, into the thief's jar. Stops when the mystery is settled.
+func _trim() -> void:
+	if Game.flags.get("ending", "") in ["restore", "floor"]:
+		return
+	for c: Vector2i in CityGen.LANDMARKS:
+		if CityGen.LANDMARKS[c] == "station":
+			continue
+		for g: Dictionary in Game.world.city.gen.chunks[c]:
+			if g.kind == CityGen.LANDMARKS[c]:
+				_retouch(g.id, maxi(int(g.gen * 0.85), int(Game.world.props.spec(g.id).size) - int(g.gen * 0.003)), g.kind == "bank")
+
+
+## Host: quietly set the size of a building standing in the world, paid from or into the jar.
+func _retouch(id: int, to: int, note := false) -> void:
+	var pr := Game.world.props
+	var now := pr.spec(id)
+	if now.slot != Props.WORLD or pr._busy.has(id) or to == now.size or (now.size < now.gen * 0.85 and to < now.size):
+		return
+	var sp := pr.wake(id).duplicate()
+	if note:
+		Game.world.set_flag("trimmed", maxi(0, int(sp.gen) - to))
+	pr.vault += int(sp.size) - to
+	sp.xf.origin.y += sp.dims.y * 0.5 * (to - int(sp.size)) / float(sp.base)
+	sp.size = to
+	sp["_move"] = true
+	pr.put(sp)
+
+
+func _ending(e: String) -> void:
+	Game.world.set_flag("ending", e)
+	if e in ["restore", "floor"]:
+		for c: Vector2i in CityGen.LANDMARKS:
+			for g: Dictionary in Game.world.city.gen.chunks[c]:
+				if g.kind == CityGen.LANDMARKS[c] and Game.world.props.spec(g.id).size < g.gen and Game.world.props.spec(g.id).size >= g.gen * 0.85:
+					_retouch(g.id, g.gen)
+	_credits.rpc(e)
+
+
+@rpc("authority", "call_local", "reliable")
+func _credits(e: String) -> void:
+	await get_tree().create_timer(5.0).timeout
+	Game.world.hud.title_card({"restore": "FULL HEIGHT", "floor": "SOLID GROUND", "agree": "BY CONSENT"}[e], {
+		"restore": "The shelf creaks. Everybody hears it. Everybody goes to work.",
+		"floor": "Nothing creaks any more. Somewhere above, a very large lamp clicks off.",
+		"agree": "Two millimetres a week, with a notice on the door. The city goes on."}[e])
+	Sfx.click("bell", 0, 0.5)
+
+
 # --- Morning news --------------------------------------------------------------------------------
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
+	if _pending != "" and Net.is_host():
+		_pend_t -= d
+		if _pend_t <= 0.0 and Game.world.shows.cur == null:
+			Game.world.shows.start(_pending)
+			_pending = ""
 	if Net.is_host() and Game.world.started and Game.day() > _news_day and Game.hour() >= 7.0:
 		_news_day = Game.day()
+		_trim()
 		_paper.rpc(compose())
 
 
@@ -156,6 +218,11 @@ func compose() -> Array:
 			"pocket": if e.base > 4000: line = "%s MISSING; %s SEEN WITH BULGING POCKET" % [String(e.title).to_upper(), who]
 			"give": if e.to > 8000: line = "%s NOW %s. COUNCIL 'AWARE'" % [String(e.title).to_upper(), Game.size_text(e.to).to_upper()]
 			"kick_car": line = "%s REARRANGES PARKING" % who
+			"show_end": line = {"cat": "GIANT CAT", "flood": "FLOOD", "toys": "ROBOT PLAYTIME", "suitcase": "STOLEN NEIGHBOURHOOD", "storm": "SIZE STORM"}[e.show] + (" RESOLVED BY RESIDENTS" if e.won else " SIMPLY STOPS")
+			"explored": line = "%s RETURNS FROM %s 'TALLER ON THE INSIDE'" % [who, String(e.title).to_upper()]
+			"record": line = "%s SETS %s RECORD" % [who, String(e.title).to_upper()]
+			"throw_friend": line = "%s THROWS FRIEND. FRIEND 'FINE WITH IT'" % who
+			"kit": line = "%s SEEN DRIVING A %s" % [who, String(e.title).to_upper()]
 			"grow": if e.to > 10000: line = "%s BRIEFLY TALLEST RESIDENT" % who
 		if line == "" or seen.has(e.type):
 			continue
@@ -166,6 +233,9 @@ func compose() -> Array:
 		out.append([line, wit])
 		if out.size() >= 3:
 			break
+	var ending: String = Game.flags.get("ending", "")
+	if ending == "" and Game.flags.has("trimmed") and out.size() < 3:
+		out.append(["BANK %s SHORTER THAN LAST WEEK. RULER ALSO SHORTER" % Game.size_text(Game.flags.trimmed).to_upper(), "Ivo Lathe, clock keeper: \"I did say.\""])
 	if out.is_empty():
 		out.append(["NOTHING HAPPENED YESTERDAY. RESIDENTS SUSPICIOUS", ""])
 	return out

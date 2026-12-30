@@ -2,7 +2,7 @@
 # Runs the automated suites in parallel. Usage: tests/run.sh [suite...]   e.g. tests/run.sh core mp
 cd "$(dirname "$0")/.."
 T=$(mktemp -d); G="godot --headless --path ."
-suites=("$@"); [ $# -eq 0 ] && suites=($(ls tests/test_*.gd | sed 's/.*test_//;s/\.gd//' | grep -vE '^(host|join)$') mp relay)
+suites=("$@"); [ $# -eq 0 ] && suites=($(ls tests/test_*.gd | sed 's/.*test_//;s/\.gd//' | grep -vE '^(host|join|shows)$') shows:cat shows:flood shows:toys shows:suitcase shows:storm mp relay)
 filter() { grep -vE '^(Godot Engine|$)|^OpenGL|^   at: |leaked|still in use|ObjectDB|Leaked instance|^     at: (cleanup|clear)' ; }
 pair() { # name, extra args
   $G -- --test=host --codefile=$T/$1.code $2 > $T/$1.host 2>&1 & local h=$!
@@ -16,7 +16,7 @@ one() {
     mp) pair mp "" ;;
     relay) godot --headless --path . --script tools/relay/relay_server.gd -- --port=24711 > $T/relay.srv 2>&1 & local s=$!
       sleep 1; pair relay "--relay=ws://127.0.0.1:24711"; local x=$?; kill $s; return $x ;;
-    *) x=""; [ $1 = story ] && x="--opening --allow_save"; $G --fixed-fps 60 -- --test=$1 $x 2>&1 | filter > $T/$1.out; local x=${PIPESTATUS[0]}; [ $x -eq 0 ] && ! grep -q 'SCRIPT ERROR' $T/$1.out ;;
+    *) x=""; [ $1 = story ] && x="--opening --allow_save"; [[ $1 = *:* ]] && x="--part=${1#*:}"; $G --fixed-fps 60 -- --test=${1%%:*} $x 2>&1 | filter > $T/$1.out; local x=${PIPESTATUS[0]}; [ $x -eq 0 ] && ! grep -q 'SCRIPT ERROR' $T/$1.out ;;
   esac
 }
 bad=0; pids=()

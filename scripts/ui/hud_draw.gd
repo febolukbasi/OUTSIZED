@@ -49,6 +49,9 @@ func _draw() -> void:
 	_left(p)
 	_pockets(p, sz)
 	_pings(p)
+	var sh := Game.world.shows.cur
+	if sh and sh.target != Vector3.INF and p.zone == "":
+		_marker(p, sh.target)
 	_text(Vector2(size.x - 40, size.y - 40), "%s   Day %d" % [Game.clock(), Game.day()], 18, Color(Hud.INK, 0.75), 2)
 	if Net.roster.size() > 1:
 		var y := 60.0
@@ -101,3 +104,16 @@ func _pings(p: Player) -> void:
 		draw_arc(s, 12 + 5 * sin(g.t * 6.0), 0, TAU, 24, Hud.ACCENT, 2.0, true)
 		_text(s + Vector2(0, -22), "%s %s" % [g.who, ("· " + g.what) if g.what != "" else ""], 16, Hud.INK, 1)
 		_text(s + Vector2(0, 32), "%d m" % p.global_position.distance_to(g.at), 14, Hud.ACCENT, 1)
+
+
+## Small diamond over the current goal, held at the screen edge when it is out of view.
+func _marker(p: Player, at: Vector3) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var s := cam.unproject_position(at + Vector3.UP * 3.0)
+	if cam.is_position_behind(at):
+		s = Vector2(size.x - s.x, size.y - 80)
+	s = s.clamp(Vector2(60, 60), size - Vector2(60, 130))
+	draw_colored_polygon(PackedVector2Array([s + Vector2(0, -9), s + Vector2(9, 0), s + Vector2(0, 9), s + Vector2(-9, 0)]), Hud.ACCENT)
+	_text(s + Vector2(0, 28), "%d m" % p.global_position.distance_to(at), 14, Hud.ACCENT, 1)
