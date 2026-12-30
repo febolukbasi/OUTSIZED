@@ -173,7 +173,7 @@ func audit() -> int:
 		var d: Dictionary = Game.world.players.saved[t]
 		if not d.get("online", false):
 			sum += int(d.size) - Player.NORMAL + int(d.tank)
-	return sum
+	return sum + (Game.world.residents.audit() if Game.world.residents else 0)
 
 
 # --- Resizing -------------------------------------------------------------------

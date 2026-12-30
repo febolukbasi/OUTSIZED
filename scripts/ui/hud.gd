@@ -18,6 +18,8 @@ var card_a: Label
 var card_b: Label
 var cap: Label
 var tracker: Label
+var dialogue: Dialogue
+var news: PanelContainer
 var pings: Array = []
 var hidden := false
 var _card_t := 0.0
@@ -99,6 +101,17 @@ func _ready() -> void:
 	ask_box.add_child(ask_l)
 	ask_box.visible = false
 	add_child(ask_box)
+	dialogue = Dialogue.new()
+	dialogue.visible = false
+	add_child(dialogue)
+	news = PanelContainer.new()
+	var st := panel(1.0)
+	st.bg_color = Color(0.93, 0.9, 0.82)
+	news.add_theme_stylebox_override("panel", st)
+	news.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 40)
+	news.grow_vertical = Control.GROW_DIRECTION_BOTH
+	news.visible = false
+	add_child(news)
 	Events.toast.connect(toast)
 	Events.caption.connect(caption)
 	Net.chat.connect(func(w: String, t: String) -> void: chat_line("%s: %s" % [w, t]))
@@ -210,4 +223,30 @@ func _process(d: float) -> void:
 		if p.t <= 0.0:
 			pings.erase(p)
 	visible = not hidden
+	tracker.text = Quests.tracker()
 	draw_c.queue_redraw()
+
+
+func paper(items: Array) -> void:
+	for c in news.get_children():
+		c.queue_free()
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 460
+	news.add_child(v)
+	var ink := Color(0.13, 0.11, 0.1)
+	var add := func(t: String, size: int) -> void:
+		var l := label(size, ink)
+		l.remove_theme_color_override("font_shadow_color")
+		l.add_theme_constant_override("shadow_outline_size", 0)
+		l.text = t
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(l)
+	add.call("The Daily Measure", 34)
+	for it: Array in items:
+		add.call(it[0], 20)
+		if it[1] != "":
+			add.call(it[1], 15)
+	news.visible = true
+	Sfx.click("ping", -10, 0.8)
+	await get_tree().create_timer(16.0).timeout
+	news.visible = false

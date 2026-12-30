@@ -10,6 +10,10 @@ extends Node3D
 var traffic: Traffic
 var interiors: Interiors
 var hud: Hud
+var residents: Residents
+var quests: Quests
+var pause: PauseMenu
+var opening: Opening
 var sizer: Sizer
 var started := false
 var flood := -100.0            ## Water level in the streets; spectacles raise it.
@@ -31,6 +35,14 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
+	residents = Residents.new()
+	residents.name = "Residents"
+	add_child(residents)
+	quests = Quests.new()
+	quests.name = "Quests"
+	add_child(quests)
+	pause = PauseMenu.new()
+	add_child(pause)
 	if Net.is_host():
 		Net.peer_ready.connect(_peer_ready)
 		Net.peer_gone.connect(players.host_remove)
@@ -53,7 +65,10 @@ func _peer_ready(id: int) -> void:
 	if id != 1:
 		props.send_all(id)
 		sync_to(id)
+	var fresh := not players.saved.has(Net.roster[id].token)
 	players.host_add(id)
+	if fresh and (not Settings.transient or Game.args.has("opening")):
+		_opening.rpc_id(id)
 
 
 func sync_to(id: int) -> void:
@@ -213,12 +228,13 @@ func req_link(from: int, to: int, c: float) -> void:
 	props.commit(to, target, props.pos_of(from), p.peer)
 
 
-func actor_zapped(_id: int, _give: bool, _c: float) -> void:
-	pass
+func actor_zapped(id: int, give: bool, c: float) -> void:
+	residents.req_zap.rpc_id(1, id, give, c)
 
 
-func actor_used(_id: int) -> void:
-	pass
+func actor_used(id: int) -> void:
+	if residents.by_index(id) != "":
+		hud.dialogue.open(residents.by_index(id))
 
 
 func use_gadget(_aim: Dictionary) -> void:
@@ -231,3 +247,35 @@ func try_door(_p: Player) -> bool:
 
 func door_hint(_p: Player) -> String:
 	return ""
+
+
+# --- Opening ---------------------------------------------------------------------------
+
+@rpc("authority", "call_local", "reliable")
+func _opening() -> void:
+	opening = Opening.new()
+	add_child(opening)
+	opening.begin(Game.me())
+
+
+## Host: the passenger falls out at their true size. What was taken is in the thief's vault, not gone.
+@rpc("any_peer", "call_local", "reliable")
+func req_opening_done() -> void:
+	if not Net.is_host():
+		return
+	var p := players.get_player(Net.sender())
+	var key: String = Net.roster[Net.sender()].token
+	var seen: Dictionary = Game.flags.get("opened", {})
+	if p == null or seen.has(key):
+		return
+	if seen.is_empty():
+		var full := PropDefs.base_mm(PropDefs.dims_of("tram"))
+		props.vault += full - 470
+		props.spawn("tram", Transform3D(Basis(Vector3.UP, 0.4), Vector3(50, 0.4, 36)), 470, {"gen": full})
+	seen[key] = true
+	set_flag("opened", seen)
+	props.vault += p.size_mm - Player.MIN_MM
+	p.size_mm = Player.MIN_MM
+	p.host_sync()
+	p._resize_body()
+	p.teleport.rpc(Opening.DROP)

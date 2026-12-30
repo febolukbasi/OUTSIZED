@@ -16,7 +16,7 @@ one() {
     mp) pair mp "" ;;
     relay) godot --headless --path . --script tools/relay/relay_server.gd -- --port=24711 > $T/relay.srv 2>&1 & local s=$!
       sleep 1; pair relay "--relay=ws://127.0.0.1:24711"; local x=$?; kill $s; return $x ;;
-    *) $G --fixed-fps 60 -- --test=$1 2>&1 | filter > $T/$1.out; local x=${PIPESTATUS[0]}; [ $x -eq 0 ] && ! grep -q 'SCRIPT ERROR' $T/$1.out ;;
+    *) x=""; [ $1 = story ] && x="--opening --allow_save"; $G --fixed-fps 60 -- --test=$1 $x 2>&1 | filter > $T/$1.out; local x=${PIPESTATUS[0]}; [ $x -eq 0 ] && ! grep -q 'SCRIPT ERROR' $T/$1.out ;;
   esac
 }
 bad=0; pids=()

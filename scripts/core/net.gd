@@ -176,6 +176,7 @@ func name_of(id: int) -> String:
 	return roster.get(id, {}).get("name", "Someone")
 
 
+
 func say(text: String) -> void:
 	text = text.strip_edges().left(200)
 	if text != "":
