@@ -581,3 +581,43 @@ func shot_button() -> void:
 	Game.me().yaw = 0.4
 	await settle(4)
 	eye(Vector3(66.4, 1.8, 38.0), Vector3(68.4, 1.5, 40.8), 60)
+
+
+func shot_dominoes() -> void:
+	var s := _show("dominoes", 17.2) as ShowDominoes
+	Game.me().teleport(Vector3(11, 0.3, 17))
+	await settle(12)
+	eye(Vector3(13.5, 3.0, 12), Vector3(6, 5.5, 50), 72)
+	await settle(2)
+	await snap("dominoes1")
+	for i in 18: s.beasts[i].size = s.beasts[i].natural
+	await settle(4)
+	s.data["push"] = Game.time - s.starts[14] - 0.9
+	s.set_physics_process(false)
+	eye(Vector3(48, 22, 52), Vector3(6, 8, 74), 72)
+	await settle(3)
+
+
+func shot_ball() -> void:
+	Game.me().teleport(Vector3(50, 0.5, 72))
+	await settle(8)
+	var g := _show("ball", 16.5) as GameBall
+	await settle(3)
+	var p := Game.me()
+	for i in 46:
+		var mm: int = Game.world.props.spec(g.balls[1]).size
+		var best := Vector3.INF
+		for sp: Dictionary in Game.world.city.gen.chunks[Vector2i(0, 0)]:
+			if g._fits(sp, mm) and sp.size > mm * 0.15 and not Game.world.props.over.has(sp.id) and (best == Vector3.INF or sp.xf.origin.distance_to(p.global_position) < best.distance_to(p.global_position)):
+				best = sp.xf.origin
+		if best == Vector3.INF: break
+		p.teleport(Vector3(best.x, 0.3, best.z))
+		p.rotation = Vector3.ZERO
+		g._wait = 0.0
+		g._gather(p)
+		await get_tree().physics_frame
+	p.teleport(Vector3(72, 0.2, 50))
+	await settle(6)
+	var r: float = Game.world.props.spec(g.balls[1]).size / 1000.0
+	eye(p.global_position + Vector3(r * 1.3, r * 0.9, r * 2.0), p.global_position + Vector3.UP * r * 0.65, 65)
+	await settle(3)

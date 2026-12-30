@@ -177,8 +177,12 @@ func _resize_body() -> void:
 	if mode == M.DRIVE and ride_id:
 		var sp := ride()
 		var e: Vector3 = sp.dims * PropDefs.scale_of(sp) * Zones.mag(position)
-		sh = BoxShape3D.new()
-		sh.size = Vector3(e.x, maxf(e.y, 0.02), e.z) * 0.9
+		if sp.kind == "stickyball":
+			sh = SphereShape3D.new()
+			sh.radius = e.y * 0.45
+		else:
+			sh = BoxShape3D.new()
+			sh.size = Vector3(e.x, maxf(e.y, 0.02), e.z) * 0.9
 		col.position = Vector3.UP * (e.y * 0.5 + e.y * 0.06)
 	else:
 		sh = CapsuleShape3D.new()
@@ -969,6 +973,10 @@ func _process(d: float) -> void:
 		pose = "sit" if slamming or flip > 0.08 and flip < 0.85 else "air"
 	if mode == M.WALK and pose == "walk" and carrying():
 		pose = "carry"
+	var on_ball: bool = mode == M.DRIVE and ride().get("kind", "") == "stickyball"
+	if on_ball:      # Lumberjack rules: run backwards on top.
+		pose = "walk"
+		stride = clampf(Vector2(velocity.x, velocity.z).length() * 0.35, 0.0, 7.0)
 	fig.animate(d, stride, pose, Game.time * (1.0 / maxf(sqrt(s), 0.4)), pitch, aiming, clampf((s - 3.0) * 0.1, 0, 1))
 	emote_t -= d
 	if emote_t > 0.0:
@@ -1001,10 +1009,16 @@ func _process(d: float) -> void:
 			var bs := Basis(Vector3.UP, yaw) * Basis.from_euler(Vector3(clampf(velocity.y * 0.03, -0.4, 0.4), 0, clampf(steer * speed_now * 0.012, -0.3, 0.3) + bob))
 			ride_vis.basis = bs.scaled(Vector3.ONE * k)
 			ride_vis.position = Vector3.UP * absf(bob) * sp.dims.y * k
+			if on_ball:
+				ride_vis.basis = Basis.from_scale(Vector3.ONE * k)
+				var core := ride_vis.get_child(0) as Node3D
+				var hv := Vector3(velocity.x, 0, velocity.z)
+				if hv.length() > 0.05:
+					core.basis = (Basis(Vector3.UP.cross(hv).normalized(), hv.length() * d / (0.5 * k)) * core.basis).orthonormalized()
 			if bird:
 				bird.animate(d, not is_on_floor() if is_local else absf(velocity.y) > 0.3 or global_position.y > 1.0, velocity.length() * 0.3, clampf(1.0 / sqrt(k), 0.3, 2.5))
-			body.position = seat_pos(0) - Vector3.UP * shown_h * 0.42
-			body.basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s)
+			body.position = seat_pos(0) - Vector3.UP * shown_h * (0.42 if not on_ball else 0.02)
+			body.basis = Basis(Vector3.UP, yaw + (PI if on_ball else 0.0)).scaled(Vector3.ONE * s)
 	elif mode == M.RIDER or passenger_of != 0:
 		body.basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s)
 		if passenger_of > 0:

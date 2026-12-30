@@ -11,15 +11,17 @@ const ALL := {
 	"hand": ["THE HAND", "It is only playing"],
 	"moon": ["LOW MOON", "Please hold on to your belongings"],
 	"founder": ["THE FOUNDER", "He has only popped out"],
+	"dominoes": ["DOMINOES", "Please do not touch. Please do"],
 	"gnomes": ["DO NOT LOOK AWAY", "The gnomes have left the garden"],
 	"hide": ["HIDE AND SEEK", "One very large, the rest very small"],
 	"race": ["SOFA RACE", "Two laps. Mind the buses"],
 	"joust": ["PIGEON JOUST", "Hold on to your doughnuts"],
 	"bowl": ["CAR BOWLING", "Three small cars, ten nervous pins"],
+	"ball": ["STICKY BALL", "It would like to meet everything"],
 	"golf": ["SIZE GOLF", "Grow it to go far, shrink it to fit"],
 }
-const SPECTACLES := ["cat", "flood", "toys", "suitcase", "storm", "hand", "moon", "gnomes", "founder"]
-const GAMES := ["hide", "race", "joust", "bowl", "golf"]
+const SPECTACLES := ["cat", "flood", "toys", "suitcase", "storm", "hand", "moon", "gnomes", "founder", "dominoes"]
+const GAMES := ["hide", "race", "joust", "bowl", "golf", "ball"]
 const EVERY := 420.0          ## Seconds between spectacles when nobody starts one.
 
 var cur: Show
@@ -38,11 +40,13 @@ static func make(k: String) -> Show:
 		"hand": return ShowHand.new()
 		"moon": return ShowMoon.new()
 		"founder": return ShowFounder.new()
+		"dominoes": return ShowDominoes.new()
 		"gnomes": return ShowGnomes.new()
 		"hide": return GameHide.new()
 		"race": return GameRace.new()
 		"joust": return GameJoust.new()
 		"bowl": return GameBowl.new()
+		"ball": return GameBall.new()
 		"golf": return GameGolf.new()
 	return ShowStorm.new()
 
@@ -239,6 +243,10 @@ func req_zap(id: int, give: bool, c: float) -> void:
 		var to := b.size
 		if give: to = roundi(b.size * pow(float(mini(60000, b.size + p.tank_mm)) / b.size, clampf(c, 0, 1)))
 		else: to = maxi(roundi(b.size * pow(float(b.natural) / b.size, clampf(c, 0, 1))), b.size - (p.cap_mm - p.tank_mm))
+		if b.kind == "domino" and give: to = mini(to, maxi(b.natural, b.size))   # They click into place.
+		if not give and b.size <= b.natural:
+			p.host_tell("It has nothing to spare.")
+			return
 		if to == b.size or (give and to < b.size):
 			p.host_tell("The Sizer is %s." % ("empty" if give else "full"))
 			return

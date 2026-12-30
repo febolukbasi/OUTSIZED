@@ -69,6 +69,7 @@ const K := {
 	"ring": ["wedding ring", Vector3(0.022, 0.022, 0.004), 0.005, "keep"],
 	"key": ["vault key", Vector3(0.03, 0.09, 0.01), 0.04, "keep"],
 	"cheese": ["wheel of cheese", Vector3(0.36, 0.12, 0.36), 9.0, "food"],
+	"stickyball": ["sticky ball", Vector3(1.0, 1.0, 1.0), 20.0, ""],
 	"marble": ["marble", Vector3(0.018, 0.018, 0.018), 0.008, ""],
 	"portal": ["portable door", Vector3(1.0, 2.1, 0.12), 28.0, ""],
 	"pad": ["trampoline", Vector3(2.2, 0.5, 2.2), 24.0, ""],
@@ -156,7 +157,7 @@ static func tint_of(kind: String, v: int) -> Color:
 
 
 static func shape(kind: String, dims: Vector3, s: float) -> Shape3D:
-	var key := "%s%.3v%.4f" % [kind if kind in ["barrel", "cone", "tree", "duck", "apple", "marble", "tire", "cheese"] else "", dims, s]
+	var key := "%s%.3v%.4f" % [kind if kind in ["barrel", "cone", "tree", "duck", "apple", "marble", "stickyball", "tire", "cheese"] else "", dims, s]
 	if _shape.has(key):
 		return _shape[key]
 	var sh: Shape3D
@@ -169,7 +170,7 @@ static func shape(kind: String, dims: Vector3, s: float) -> Shape3D:
 			sh = CylinderShape3D.new()
 			sh.radius = 0.28 * s
 			sh.height = dims.y * s
-		"apple", "marble":
+		"apple", "marble", "stickyball":
 			sh = SphereShape3D.new()
 			sh.radius = dims.x * 0.5 * s
 		_:
@@ -682,6 +683,14 @@ static func _model(k: MeshKit, kind: String, v: int, d: Vector3) -> void:
 			k.box(Vector3(0, 0.035, 0), Vector3(0.007, 0.07, 0.007), Color(0.8, 0.62, 0.25), Vector2(0.2, 0.95), 0.002).box(Vector3(0.009, 0.012, 0), Vector3(0.014, 0.018, 0.004), Color(0.8, 0.62, 0.25), Vector2(0.2, 0.95))
 			k.at(Vector3(0, 0.077, 0), Vector3(90, 0, 0)).lathe(Vector3.ZERO, [Vector2(0.008, -0.003), Vector2(0.013, -0.003), Vector2(0.013, 0.003), Vector2(0.008, 0.003), Vector2(0.008, -0.003)], Color(0.8, 0.62, 0.25), Vector2(0.2, 0.95), 16).home()
 		"cheese": k.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.165, 0), Vector2(0.18, 0.02), Vector2(0.18, 0.1), Vector2(0.165, 0.12), Vector2(0, 0.12)], Color(0.9, 0.65, 0.15), Vector2(0.4, 0), 28)
+		"stickyball":
+			var c1: Color = [Color("ef7f9b"), Color("5bb7c9"), Color("ffc94d"), Color("7fc08a"), Color("b58ad0"), Color("f27a4b"), Color("4f86c6"), Color("fff1d6")][v % 8]
+			k.ball(Vector3(0, h / 2, 0), Vector3.ONE * h * 0.46, c1, Vector2(0.8, 0), 24)
+			for i in 40:      # Golden-angle knobs.
+				var y := 1.0 - (i + 0.5) / 20.0
+				var a := i * 2.39996
+				var q := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+				k.ball(Vector3(0, h / 2, 0) + q * h * 0.45, Vector3.ONE * h * 0.055, c1.lightened(0.35), Vector2(0.8, 0), 8)
 		"marble": k.ball(Vector3(0, h / 2, 0), Vector3.ONE * h / 2, Color(0.15, 0.45, 0.6), Vector2(0.03, 0.3), 16)
 		"portal":
 			for sx: int in [-1, 1]: k.box(Vector3(sx * 0.46, 1.05, 0), Vector3(0.09, 2.1, 0.12), Color(0.75, 0.5, 0.15), Vector2(0.3, 0.8), 0.015)

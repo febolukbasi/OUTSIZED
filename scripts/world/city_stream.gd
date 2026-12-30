@@ -158,7 +158,7 @@ func _commit(job: Dictionary) -> void:
 	body.collision_mask = 0
 	body.set_meta("chunk", c)
 	n.add_child(body)
-	var info := {"node": n, "body": body, "shape": {}, "ids": [], "mm": {}, "vis": {}, "cast": {}, "cast_mm": null}
+	var info := {"node": n, "body": body, "shape": {}, "ids": [], "mm": {}, "vis": {}, "cast": {}, "cast_mm": null, "cast_xf": []}
 	add_child(n)
 	_ground(n, body, c, info)
 	var groups := {}
@@ -228,6 +228,7 @@ func _casters(n: Node3D, info: Dictionary, cast: Array) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	n.add_child(mi)
 	info.cast_mm = mm
+	info.cast_xf = cast
 
 
 func _shape(body: StaticBody3D, info: Dictionary, id: int, sh: Shape3D, xf: Transform3D) -> int:
@@ -357,8 +358,15 @@ func hide_dormant(id: int) -> void:
 ## Undo hide_dormant for something that never really left (a startled pigeon coming home).
 func show_dormant(id: int) -> void:
 	var info: Variant = loaded.get(CityGen.id_chunk(id))
-	if info == null or Game.world.props.over.has(id):
+	if Game.world.props.over.has(id):
 		return
+	if info == null:
+		_sky_show(id, true)
+		return
+	if info.vis.has(id):
+		(info.vis[id] as Node3D).visible = true
+	for i: int in info.cast.get(id, []):
+		if info.cast_mm: info.cast_mm.set_instance_transform(i, info.cast_xf[i])
 	for i: int in info.shape.get(id, []):
 		PhysicsServer3D.body_set_shape_disabled(info.body.get_rid(), i, false)
 	if info.mm.has(id):

@@ -217,3 +217,45 @@ func moves() -> void:
 	w.city.hide_dormant(pg)
 	w.city.show_dormant(pg)
 	r.check(w.props.wake(pg).kind == "pigeon", "pigeon still a pigeon")
+
+
+func ball() -> void:
+	var untouched := {}
+	for id: int in w.city.dormant_in(AABB(Vector3(14, -1, 14), Vector3(86, 30, 86)), 400): untouched[id] = w.props.spec(id).xf
+	var over: int = w.props.over.size()
+	w.shows.req_start.rpc_id(1, "ball")
+	await r.frames(5)
+	var g := w.shows.cur as GameBall
+	r.check(g != null and p.mode == Player.M.DRIVE, "rolling")
+	r.press("fwd")
+	await r.secs(3.0)
+	r.press("fwd", false)
+	r.check(p.global_position.z < 66.0, "ball moves (z %.0f)" % p.global_position.z)
+	var id: int = g.balls[1]
+	var t0 := Time.get_ticks_usec()
+	var worst := 0
+	# Visit everything edible, nearest first.
+	for i in 420:
+		if w.shows.cur == null: break
+		var mm: int = w.props.spec(id).size
+		var best := Vector3.INF
+		for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+			for sp: Dictionary in w.city.gen.chunks[c]:
+				if g._fits(sp, mm) and sp.size > mm * 0.2 and not w.props.over.has(sp.id) and sp.xf.origin.y < mm * 0.001 + 1.0 and (best == Vector3.INF or sp.xf.origin.distance_to(p.global_position) < best.distance_to(p.global_position)):
+					best = sp.xf.origin
+		if best == Vector3.INF: break
+		p.teleport(Vector3(best.x, 0.3, best.z))
+		await r.frames(8)
+	var mm2: int = w.props.spec(id).size
+	print("  ball reached %.1f m with %d things" % [mm2 / 1000.0, g.eaten.size()])
+	r.check(mm2 > 5000 and g.eaten.size() > 30, "it grows a lot")
+	r.check(w.props.audit() == 0, "ledger while rolling (%d)" % w.props.audit())
+	g.t0 = Game.time - GameBall.TIME - 0.1
+	await r.frames(10)
+	r.check(w.shows.cur == null and p.ride_id == 0, "it ends")
+	r.check(w.props.audit() == 0, "ledger after (%d)" % w.props.audit())
+	var wrong := 0
+	for k: int in untouched:
+		if w.props.spec(k).slot != Props.WORLD or w.props.pos_of(k).distance_to(untouched[k].origin) > 2.0: wrong += 1
+	r.check(wrong == 0, "everything is back (%d wrong of %d)" % [wrong, untouched.size()])
+	r.check(w.props.over.size() < over + 40, "and asleep again (%d awake)" % (w.props.over.size() - over))

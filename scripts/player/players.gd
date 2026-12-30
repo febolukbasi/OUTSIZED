@@ -447,6 +447,12 @@ func req_crash(at: Vector3, v: Vector3) -> void:
 	Events.emit_event("crash", {"peer": p.peer, "pos": at, "speed": v.length()})
 
 
+@rpc("authority", "call_local", "reliable")
+func ball_stuck(who: int, kind: String, v: int, dims: Vector3, mm: int, at: Vector3, big: bool) -> void:
+	var g := Game.world.shows.cur as GameBall
+	if g: g.glue(who, kind, v, dims, mm, at, big)
+
+
 @rpc("any_peer", "call_local", "reliable")
 func req_horn() -> void:
 	var p := _me()

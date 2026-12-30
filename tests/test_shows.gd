@@ -290,3 +290,42 @@ func founder() -> void:
 	await r.frames(10)
 	r.check(w.shows.cur == null, "third valve ends it")
 	r.check(w.props.spec(sh.statue if is_instance_valid(sh) else r.find("statue")).slot == Props.WORLD, "the statue is back")
+
+
+func dominoes() -> void:
+	await r.go(Vector3(18, 0.5, 19))
+	w.shows.start("dominoes")
+	var sh := w.shows.cur as ShowDominoes
+	r.check(sh.beasts.size() == 18 and w.props.audit() == 0, "eighteen, and the books balance (%d)" % w.props.audit())
+	await r.secs(1.0)
+	r.check(sh.where[17] + ShowDominoes.tall(17) > 95.0 and sh.where[17] + ShowDominoes.tall(17) < 113.0, "the last one reaches the cushion (z %.0f)" % (sh.where[17] + ShowDominoes.tall(17)))
+	# Pushed too early: it stops at the first wrong one and resets.
+	w.shows.req_use.rpc_id(1, 600)
+	await r.frames(2)
+	r.check(sh.data.stop == 4, "chain stops at number 5")
+	await r.secs(8.0)
+	r.check(sh.data.push < 0.0 and sh.angle[0] < 0.1, "and stands up again")
+	# Fix them with the Sizer.
+	for i: int in [7, 12, 4, 9, 14]:
+		p.teleport(sh.beasts[i].global_position + Vector3(9, 0.3, 0))
+		await r.frames(3)
+		if sh.beasts[i].size < sh.beasts[i].natural and p.tank_mm < 6000: p.host_tank(6000); w.props.vault -= 6000
+		for k in 3:
+			w.actor_zapped(600 + i, sh.beasts[i].size < sh.beasts[i].natural, 1.0)
+			await r.frames(2)
+		r.check(sh.right(i), "number %d fixed (%d of %d)" % [i + 1, sh.beasts[i].size, sh.beasts[i].natural])
+	r.check(w.props.audit() == 0, "ledger after fixing (%d)" % w.props.audit())
+	p.teleport(Vector3(9, 0.3, 19))
+	await r.frames(3)
+	w.shows.req_use.rpc_id(1, 600)
+	await r.frames(2)
+	r.check(sh.data.stop == 18, "chain runs")
+	p.teleport(Vector3(30, 0.4, 107))
+	var top := 0.0
+	for i in 2400:
+		await r.frames(1)
+		top = maxf(top, p.global_position.y)
+		if w.shows.cur == null: break
+	r.check(w.shows.cur == null, "it ends")
+	r.check(top > 12.0, "the cushion launches people (%.0f m)" % top)
+	r.check(Mischief.done().has("tiles"), "counted as a win")

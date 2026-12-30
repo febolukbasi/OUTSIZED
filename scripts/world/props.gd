@@ -143,6 +143,28 @@ func consume(id: int, taker: Player = null) -> void:
 	_gone.rpc(id)
 
 
+## Host: undo everything that happened to a city thing. It is back where the city put it, as if never touched.
+func send_home(id: int) -> void:
+	var sp: Dictionary = over.get(id, {})
+	if sp.is_empty():
+		return
+	vault += sp.size - sp.gen
+	_home.rpc(id)
+
+
+@rpc("authority", "call_local", "reliable")
+func _home(id: int) -> void:
+	over.erase(id)
+	var n := node(id)
+	if n:
+		nodes.erase(id)
+		n.queue_free()
+	if CityGen.is_city_id(id):
+		Game.world.city.show_dormant(id)
+	elif Game.world.traffic:
+		Game.world.traffic.gone.erase(id & 0xffff)
+
+
 @rpc("authority", "call_local", "reliable")
 func _gone(id: int) -> void:
 	# Keep a tombstone for city props so they never regenerate.
