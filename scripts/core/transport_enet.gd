@@ -34,8 +34,17 @@ func join(c: String) -> bool:
 
 
 static func local_ip() -> String:
+	return pick_ip(IP.get_local_addresses())
+
+
+## The address friends should use. A Tailscale one (100.64.0.0/10) wins: anybody running it wants to play over it.
+static func pick_ip(all: PackedStringArray) -> String:
+	for ip in all:
+		var p := ip.split(".")
+		if p.size() == 4 and p[0] == "100" and int(p[1]) >= 64 and int(p[1]) < 128:
+			return ip
 	var best := "127.0.0.1"
-	for ip in IP.get_local_addresses():
+	for ip in all:
 		if ip.count(".") != 3 or ip.begins_with("127.") or ip.begins_with("169.254."):
 			continue
 		if ip.begins_with("192.168.") or ip.begins_with("10."):

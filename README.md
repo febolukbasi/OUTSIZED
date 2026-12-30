@@ -47,8 +47,10 @@ Keys can be changed in Settings. Linking different moves without stopping builds
 To skip the menu: `OUTSIZED.exe -- --new`.
 
 ## Playing with friends
-- **Same network or a VPN such as Tailscale:** choose "New city, with friends" and share the 10-character code.
-- **Over the internet:** either forward the UDP port (24680), or run the included relay so nobody has to:
+- **Same Wi-Fi:** choose "Play with friends" and share the 10-character code.
+- **Over the internet, free:** everyone installs Tailscale and joins the same Tailscale network (or the host shares their PC with them), then
+  the same code works. With Tailscale on, the code uses its address, so friends on the same Wi-Fi need it too, or the host turns it off first.
+- **Over the internet, without Tailscale:** either forward the UDP port (24680), or run the included relay so nobody has to:
   `godot --headless --script tools/relay/relay_server.gd -- --port=24690`. Everyone enters its address in Settings; codes are then 6 letters.
 The host finds the room code in the Esc menu, with a copy button.
 

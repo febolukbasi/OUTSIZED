@@ -6,6 +6,8 @@ var r: Node
 func run() -> void:
 	r.check(TransportEnet.decode(TransportEnet.encode("192.168.1.77", 24681)) == ["192.168.1.77", 24681], "room code round trip")
 	r.check(TransportEnet.decode("HELLO").is_empty(), "bad room code rejected")
+	r.check(TransportEnet.pick_ip(["127.0.0.1", "192.168.1.77", "100.101.2.3"]) == "100.101.2.3", "room code prefers Tailscale")
+	r.check(TransportEnet.pick_ip(["127.0.0.1", "100.20.2.3", "192.168.1.77"]) == "192.168.1.77", "room code uses the home network otherwise")
 	Net.solo()
 	r.check(await r.ready_world(), "world loads")
 	var w := Game.world
