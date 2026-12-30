@@ -10,6 +10,7 @@ const ALL := {
 	"storm": ["SIZE STORM", "Scattered enlargements, some shrinking"],
 	"hand": ["THE HAND", "It is only playing"],
 	"moon": ["LOW MOON", "Please hold on to your belongings"],
+	"founder": ["THE FOUNDER", "He has only popped out"],
 	"gnomes": ["DO NOT LOOK AWAY", "The gnomes have left the garden"],
 	"hide": ["HIDE AND SEEK", "One very large, the rest very small"],
 	"race": ["SOFA RACE", "Two laps. Mind the buses"],
@@ -17,7 +18,7 @@ const ALL := {
 	"bowl": ["CAR BOWLING", "Three small cars, ten nervous pins"],
 	"golf": ["SIZE GOLF", "Grow it to go far, shrink it to fit"],
 }
-const SPECTACLES := ["cat", "flood", "toys", "suitcase", "storm", "hand", "moon", "gnomes"]
+const SPECTACLES := ["cat", "flood", "toys", "suitcase", "storm", "hand", "moon", "gnomes", "founder"]
 const GAMES := ["hide", "race", "joust", "bowl", "golf"]
 const EVERY := 420.0          ## Seconds between spectacles when nobody starts one.
 
@@ -36,6 +37,7 @@ static func make(k: String) -> Show:
 		"suitcase": return ShowSuitcase.new()
 		"hand": return ShowHand.new()
 		"moon": return ShowMoon.new()
+		"founder": return ShowFounder.new()
 		"gnomes": return ShowGnomes.new()
 		"hide": return GameHide.new()
 		"race": return GameRace.new()

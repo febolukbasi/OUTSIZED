@@ -220,7 +220,7 @@ func compose() -> Array:
 			"pocket": if e.base > 4000: line = "%s MISSING; %s SEEN WITH BULGING POCKET" % [String(e.title).to_upper(), who]
 			"give": if e.to > 8000: line = "%s NOW %s. COUNCIL 'AWARE'" % [String(e.title).to_upper(), Game.size_text(e.to).to_upper()]
 			"kick_car": line = "%s REARRANGES PARKING" % who
-			"show_end": if e.show in Shows.SPECTACLES: line = {"cat": "GIANT CAT", "flood": "FLOOD", "toys": "ROBOT PLAYTIME", "suitcase": "STOLEN NEIGHBOURHOOD", "storm": "SIZE STORM", "hand": "HAND FROM SKY", "moon": "LOW MOON", "gnomes": "GNOME UNREST"}[e.show] + (" RESOLVED BY RESIDENTS" if e.won else " SIMPLY STOPS")
+			"show_end": if e.show in Shows.SPECTACLES: line = {"cat": "GIANT CAT", "flood": "FLOOD", "toys": "ROBOT PLAYTIME", "suitcase": "STOLEN NEIGHBOURHOOD", "storm": "SIZE STORM", "hand": "HAND FROM SKY", "moon": "LOW MOON", "gnomes": "GNOME UNREST", "founder": "WALKING FOUNDER"}[e.show] + (" RESOLVED BY RESIDENTS" if e.won else " SIMPLY STOPS")
 			"explored": line = "%s RETURNS FROM %s 'TALLER ON THE INSIDE'" % [who, String(e.title).to_upper()]
 			"record": line = "%s SETS %s RECORD" % [who, String(e.title).to_upper()]
 			"moon_off": line = "%s SWITCHES OFF MOON. TIDE 'CONFUSED'" % who

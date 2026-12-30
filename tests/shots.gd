@@ -538,3 +538,17 @@ func shot_first() -> void:
 	Game.me().teleport(Vector3(50, 0.4, 33.1))
 	await settle(20)
 	own_cam(0.0, -0.12)
+
+
+func shot_founder() -> void:
+	var s := _show("founder", 17.8) as ShowFounder
+	s.t0 = Game.time - 14.0
+	Game.me().teleport(Vector3(57, 0.3, 90))
+	await settle(12)
+	eye(Vector3(57, 3, 104), s.him.global_position + Vector3.UP * 85, 85)
+	await settle(2)
+	await snap("founder1")
+	eye(Vector3(190, 120, 170), s.him.global_position + Vector3.UP * 80, 70)
+	await settle(2)
+	await snap("founder2")
+	eye(s.him.global_transform * Vector3(-20, 200, -50), s.him.global_position + Vector3.UP * 160, 70)

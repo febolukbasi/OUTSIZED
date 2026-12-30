@@ -226,3 +226,67 @@ func gnomes() -> void:
 	w.shows.req_use.rpc_id(1, 600)
 	await r.frames(4)
 	r.check(w.shows.cur == null and p.tank_mm > 5000, "catching the last one wins it back (%d)" % p.tank_mm)
+
+
+func founder() -> void:
+	await r.go(Vector3(30, 0.5, 60))
+	w.shows.start("founder")
+	var sh := w.shows.cur as ShowFounder
+	r.check(sh.statue != 0 and w.props.spec(sh.statue).slot == Props.GADGET, "the plinth is empty")
+	await r.until(func() -> bool: return sh.age() > ShowFounder.WAKE + 6.0, 20.0)
+	r.check(sh.him.shown > 160.0, "he is %.0f m tall" % sh.him.shown)
+	r.check(w.props.audit() == 0, "ledger while tall (%d)" % w.props.audit())
+	var at := sh.him.global_position
+	# Stand where the foot comes down.
+	var ph := floori(sh.walk_phase()) + 2.0
+	var q := ShowFounder.path((ph + 1.0) * FounderModel.STRIDE * 170.0)
+	p.teleport((q[0] as Vector3) + (q[1] as Vector3) * 13.0 + Vector3.UP * 0.3)
+	var top := 0.0
+	for i in 760:
+		await r.frames(1)
+		top = maxf(top, p.global_position.y)
+	r.check(sh.him.global_position.distance_to(at) > 25.0, "he walks (%.0f m)" % sh.him.global_position.distance_to(at))
+	r.check(top > 5.0, "his step throws people (%.1f m)" % top)
+	p.teleport(Vector3(57, 0.5, 80))
+	await r.frames(3)
+	w.shows.req_use.rpc_id(1, 600)
+	await r.frames(2)
+	r.check(sh.opened == 0, "no valve from far away")
+	p.teleport(sh.valve_pos(0) + Vector3(0, -4, 0))
+	w.shows.req_use.rpc_id(1, 600)
+	await r.secs(2.5)
+	r.check(sh.data.v == 1 and sh.him.shown < 120.0, "boot valve lets him down to %.0f m" % sh.him.shown)
+	# Climb his leg for real.
+	var b := sh.him.global_transform
+	p.teleport(b * Vector3(0.034 * 115, 6.5, -9.0))
+	p.yaw = sh.him.yaw + PI
+	p.pitch = 0.3
+	r.press("fwd")
+	await r.secs(1.5)
+	r.press("jump")
+	await r.secs(0.3)
+	r.press("jump", false)
+	await r.secs(4.0)
+	r.check(p.global_position.y > 20.0, "his leg can be climbed (%.0f m up)" % p.global_position.y)
+	var ok: bool = await r.until(func() -> bool: return p.global_position.distance_to(sh.valve_pos(1)) < p.reach() + sh.him.shown * 0.07, 14.0)
+	r.press("fwd", false)
+	r.check(ok, "all the way to his belt (%.0f m up, valve at %.0f)" % [p.global_position.y, sh.valve_pos(1).y])
+	w.shows.req_use.rpc_id(1, 600)
+	await r.secs(2.5)
+	r.check(sh.data.v == 2, "belt valve")
+	# On his shoulders, waiting for a hiccup.
+	p.teleport(sh.him.global_transform * Vector3(0.15 * 80, 0.71 * 80, 0))
+	await r.secs(0.6)
+	r.check(p.global_position.y > 50.0, "shoulders hold (%.0f)" % p.global_position.y)
+	top = 0.0
+	for i in 480:
+		await r.frames(1)
+		top = maxf(top, p.global_position.y)
+	r.check(top > 82.0, "a hiccup throws you over the hat (%.0f m)" % top)
+	p.teleport(sh.him.global_transform * Vector3(0, 80.8, 3))
+	await r.secs(0.5)
+	r.check(p.global_position.y > 78.0, "his hat can be stood on")
+	w.shows.req_use.rpc_id(1, 600)
+	await r.frames(10)
+	r.check(w.shows.cur == null, "third valve ends it")
+	r.check(w.props.spec(sh.statue if is_instance_valid(sh) else r.find("statue")).slot == Props.WORLD, "the statue is back")

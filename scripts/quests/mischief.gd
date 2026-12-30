@@ -40,6 +40,8 @@ const ALL := {
 	"basket": ["Free Upgrade", "Sit in somebody's balloon.", "perch", {"what": "balloon"}],
 	"kick": ["Rearranged Parking", "Kick a car out of the way while enormous.", "kick_car", {}],
 	"party": ["Compulsory Fun", "Make a street dance.", "party", {}],
+	"founder": ["Pressure Release", "Let the size out of somebody important.", "show_end", {"show": "founder", "won": true}],
+	"lucky": ["Hat Resident", "Open the valve with the best view in the city.", "valve", {"n_min": 3}],
 	"ace": ["Hole in One", "One swing, one marble, one cup.", "golf", {"strokes_max": 1}],
 	"throw": ["That's What Friends Are For", "Throw one.", "throw_friend", {}],
 	"zoned": ["Taller on the Inside", "Explore any tiny world completely.", "explored", {}],

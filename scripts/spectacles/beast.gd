@@ -28,6 +28,7 @@ func build(k: String, i: int, t: String, nat: int, mm: int) -> Beast:
 	match k:
 		"hand": model = Oddities.Hand.new().build()
 		"moon": model = Oddities.Moon.new().build()
+		"founder": model = FounderModel.new().build()
 		"gnome": model = Oddities.Gnome.new().build(i)
 		_: model = Critters.Cat.new().build() if k == "cat" else Critters.Robot.new().build([Color("d9534a"), Color("4f86c6"), Color("7fb069")][i % 3])
 	add_child(model)
@@ -45,6 +46,11 @@ func build(k: String, i: int, t: String, nat: int, mm: int) -> Beast:
 	match k:
 		"hand": bx = [[Vector3(0, 0, 0.02), Vector3(0.44, 0.19, 0.52)], [Vector3(0, 0.2, 0.6), Vector3(0.3, 0.26, 0.3)], [Vector3(0, 0.7, 0.98), Vector3(0.44, 0.5, 0.44)], [Vector3(0, -0.06, -0.3), Vector3(0.42, 0.14, 0.2)]]
 		"moon": bx = [[Vector3.ZERO, Vector3.ONE]]
+		"founder": bx = [[Vector3(-0.034, 0.23, 0), Vector3(0.066, 0.38, 0.075)], [Vector3(0.034, 0.23, 0), Vector3(0.066, 0.38, 0.075)],
+			[Vector3(-0.034, 0.02, -0.01), Vector3(0.062, 0.045, 0.1)], [Vector3(0.034, 0.02, -0.01), Vector3(0.062, 0.045, 0.1)],
+			[Vector3(0, 0.44, 0), Vector3(0.22, 0.16, 0.17)], [Vector3(0, 0.6, 0), Vector3(0.24, 0.18, 0.165)], [Vector3(0, 0.685, 0), Vector3(0.33, 0.035, 0.1)],
+			[Vector3(-0.15, 0.55, -0.01), Vector3(0.065, 0.25, 0.07)], [Vector3(0.15, 0.55, -0.01), Vector3(0.065, 0.25, 0.07)],
+			[Vector3(0, 0.79, 0), Vector3(0.115, 0.15, 0.115)], [Vector3(0, 0.862, 0), Vector3(0.18, 0.012, 0.18)], [Vector3(0, 0.93, 0), Vector3(0.125, 0.13, 0.125)]]
 		"gnome": bx = [[Vector3(0, 0.45, 0), Vector3(0.4, 0.9, 0.36)]]
 	for q: Array in bx:
 		var c := CollisionShape3D.new()

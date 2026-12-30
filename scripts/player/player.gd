@@ -455,7 +455,7 @@ func _simulate(d: float) -> void:
 		if Engine.get_physics_frames() % 6 == 0:
 			Game.world.fx.burst("dust", global_position, h() * 0.35)
 			Sfx.play("engine", global_position, -8, 1.6 / maxf(rt, 0.5), h() * 6)
-	if mode in [M.WALK, M.SLIDE, M.GLIDE]:
+	if mode in [M.WALK, M.SLIDE, M.GLIDE, M.CLIMB]:
 		_carry_along(d)
 	else:
 		_plat = null
@@ -613,6 +613,11 @@ func _climb(d: float, st: Vector2, k: float, rt: float) -> void:
 			velocity = Vector3.UP * 5.6 * rt + forward() * 3.4 * k
 			flow.add("Vault")
 		return
+	if w.collider is AnimatableBody3D:      # Climbing something that walks: go where it goes.
+		_plat = w.collider
+		_plat_xf = _plat.global_transform
+	elif _plat:
+		_plat = null
 	var n: Vector3 = w.normal
 	var side := Vector3.UP.cross(n).normalized()
 	var up := n.cross(side).normalized()
