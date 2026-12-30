@@ -87,6 +87,29 @@ func asleep(id: String) -> bool:
 	return Cast.ALL[id].get("model", "person") == "person" and (h >= 23.0 or h < 6.5)
 
 
+@rpc("any_peer", "call_local", "reliable")
+func req_met(id: String) -> void:
+	var p := Game.world.players._me()
+	if p == null or not Cast.ALL.has(id):
+		return
+	var m: Dictionary = Game.flags.get("met", {})
+	if not m.has(id):
+		m[id] = true
+		Game.world.set_flag("met", m)
+	Events.emit_event("talk", {"peer": p.peer, "npc": id, "title": Cast.ALL[id].name, "pos": p.global_position})
+
+
+## Where a resident is, in words a neighbour would use.
+func whereabouts(id: String) -> String:
+	if asleep(id):
+		return "asleep"
+	var at := pos(id)
+	var c := CityGen.chunk_of(at)
+	if CityGen.LANDMARKS.has(c):
+		return "by the " + PropDefs.K[CityGen.LANDMARKS[c]][0]
+	return "in the plaza" if c == CityGen.PLAZA else "in " + str(CityGen.DISTRICTS[CityGen.district(c)].name)
+
+
 func pos(id: String) -> Vector3:
 	return nodes[id].root.position
 

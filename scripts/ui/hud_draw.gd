@@ -44,6 +44,8 @@ func _draw() -> void:
 	var h := sz.hint()
 	if h != "":
 		_text(Vector2(c.x, size.y - 96), h, 20, Hud.INK, 1)
+	if hud.emoting > 0.0:
+		_text(Vector2(c.x, size.y - 140), "1 Wave   2 Dance   3 Bow   4 Point   5 Sit   6 Panic", 22, Hud.ACCENT, 1)
 	_left(p)
 	_pockets(p, sz)
 	_pings(p)

@@ -22,6 +22,7 @@ var dialogue: Dialogue
 var news: PanelContainer
 var pings: Array = []
 var hidden := false
+var emoting := 0.0
 var _card_t := 0.0
 var _cap_t := 0.0
 
@@ -195,7 +196,19 @@ func typing() -> bool:
 	return chat_in.visible
 
 
+const EMOTES := ["wave", "dance", "bow", "point", "sit", "panic"]
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	if emoting > 0.0 and e is InputEventKey and e.pressed:
+		var n: int = e.physical_keycode - KEY_1
+		if n >= 0 and n < EMOTES.size():
+			Game.world.players.req_emote.rpc_id(1, EMOTES[n])
+			emoting = 0.0
+			get_viewport().set_input_as_handled()
+			return
+	if e.is_action_pressed("emote") and player and not player.frozen:
+		emoting = 4.0
 	if ask_box.visible and e.is_action_pressed("yes"):
 		_reply(true)
 	elif ask_box.visible and e.is_action_pressed("no"):
@@ -215,6 +228,7 @@ func _input(e: InputEvent) -> void:
 
 func _process(d: float) -> void:
 	_card_t -= d
+	emoting -= d
 	card.modulate.a = move_toward(card.modulate.a, 1.0 if _card_t > 0.0 else 0.0, d * 1.6)
 	_cap_t -= d
 	cap.modulate.a = move_toward(cap.modulate.a, 1.0 if _cap_t > 0.0 else 0.0, d * 4.0)

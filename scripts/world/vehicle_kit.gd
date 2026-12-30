@@ -7,7 +7,7 @@ const PARTS := {
 	"legs": "Legs: walks over nearly anything",
 }
 const NATURAL := {"car": "wheels", "taxi": "wheels", "van": "wheels", "bus": "wheels", "duck": "boat", "bigduck": "boat",
-	"bathtub": "boat", "vacuum": "vacuum", "paperplane": "plane"}
+	"bathtub": "boat", "vacuum": "vacuum", "paperplane": "plane", "pigeon": "plane"}
 
 
 static func rideable(sp: Dictionary) -> bool:
@@ -59,6 +59,7 @@ static func seat(sp: Dictionary) -> Vector3:
 		"bathtub": return Vector3(0, 0.15, 0.1)
 		"duck", "bigduck": return Vector3(0, 0.52, 0.12) * d
 		"bench", "chair": return Vector3(0, 0.46, 0)
+		"pigeon": return Vector3(0, 0.2, 0.0)
 		"paperplane": return Vector3(0, 0.045, 0.03)
 	return Vector3(0, d.y, 0)
 

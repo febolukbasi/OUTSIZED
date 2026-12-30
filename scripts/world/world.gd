@@ -12,6 +12,8 @@ var interiors: Interiors
 var hud: Hud
 var residents: Residents
 var quests: Quests
+var gadgets: Gadgets
+var bag: Bag
 var pause: PauseMenu
 var opening: Opening
 var sizer: Sizer
@@ -43,6 +45,11 @@ func _ready() -> void:
 	add_child(quests)
 	pause = PauseMenu.new()
 	add_child(pause)
+	bag = Bag.new()
+	add_child(bag)
+	gadgets = Gadgets.new()
+	gadgets.name = "Gadgets"
+	add_child(gadgets)
 	if Net.is_host():
 		Net.peer_ready.connect(_peer_ready)
 		Net.peer_gone.connect(players.host_remove)
@@ -237,12 +244,13 @@ func actor_zapped(id: int, give: bool, c: float) -> void:
 func actor_used(id: int) -> void:
 	if residents.by_index(id) != "":
 		hud.dialogue.open(residents.by_index(id))
+		residents.req_met.rpc_id(1, residents.by_index(id))
 	else:
 		interiors.use(id)
 
 
-func use_gadget(_aim: Dictionary) -> void:
-	pass
+func use_gadget(aim: Dictionary) -> void:
+	gadgets.use(aim)
 
 
 func try_door(p: Player) -> bool:

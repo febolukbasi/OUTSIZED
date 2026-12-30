@@ -43,6 +43,9 @@ var frozen := false             ## Cutscenes, menus, photo mode.
 var zone := ""
 var last_door := Vector3(40, 1, 40)  ## City position to return to from an interior.
 var bounce := 0.0
+var bubble := 0.0               ## Seconds of floating left.
+var air_jump := false
+var bird: Critters.Pigeon
 var air_t := 0.0
 var step_acc := 0.0
 var spin := Vector3.ZERO
@@ -415,13 +418,25 @@ func _simulate(d: float) -> void:
 					set_mode(M.WALK)
 	_climb_cd -= d
 	_jumpbuf = 0.13 if hit("jump") else _jumpbuf - d
+	bubble -= d
+	if bubble > 0.0:
+		velocity.y = lerpf(velocity.y + G * d, 3.6 * rt, 1.0 - exp(-5.0 * d))
+		if hit("jump"):
+			bubble = 0.0
+	if gadget == "jet" and act("gadget"):
+		velocity = (velocity + look() * 44.0 * rt * d + Vector3.UP * 12.0 * rt * d).limit_length(38.0 * maxf(rt, 0.4))
+		if Engine.get_physics_frames() % 6 == 0:
+			Game.world.fx.burst("dust", global_position, h() * 0.35)
+			Sfx.play("engine", global_position, -8, 1.6 / maxf(rt, 0.5), h() * 6)
 	match mode:
 		M.SWIM: _swim(d, wish, wy, k)
 		M.CLIMB: _climb(d, st, k, rt)
 		_: _ground(d, wish, st, s, k, rt)
 	if mode != M.CLIMB:
 		_step_up(d)
+	var fall := velocity.y
 	move_and_slide()
+	_bouncy(fall)
 	_push(d)
 
 
@@ -434,6 +449,7 @@ func _ground(d: float, wish: Vector3, st: Vector2, s: float, k: float, rt: float
 		if air_t > 0.25:
 			_land(air_t)
 		air_t = 0.0
+		air_jump = true
 		_coyote = 0.12
 		if mode == M.GLIDE:
 			set_mode(M.WALK)
@@ -484,6 +500,12 @@ func _ground(d: float, wish: Vector3, st: Vector2, s: float, k: float, rt: float
 		if mode == M.SLIDE:
 			set_mode(M.WALK)
 		Sfx.play("jump", global_position, -6, 1.0 / pow(s, 0.3), h() * 6)
+	elif _jumpbuf > 0.0 and not on and air_jump and air_t > 0.15 and Gadgets.has(self, "chute"):
+		air_jump = false
+		_jumpbuf = 0.0
+		velocity.y = 8.0 * rt
+		Sfx.play("flap", global_position, -2, 1.2 / rt, h() * 6)
+		Game.world.fx.burst("dust", global_position, h() * 0.4)
 	elif on and _jumpbuf > 0.0:
 		_try_climb(Vector2(0, -1), rt)
 
@@ -499,7 +521,7 @@ func _glide(d: float, rt: float) -> void:
 	var want := Vector3(f.x, 0, f.z).normalized() * clampf(maxf(7.0 * rt, Vector2(velocity.x, velocity.z).length() + (-f.y * 13.0 - 1.2) * rt * d), 0, 34.0 * rt)
 	velocity.x = lerpf(velocity.x, want.x, 1.0 - exp(-3.5 * d))
 	velocity.z = lerpf(velocity.z, want.z, 1.0 - exp(-3.5 * d))
-	var sink := -1.7 * rt + minf(f.y + 0.1, 0.0) * 15.0 * rt
+	var sink := -1.7 * rt * gadget_mul("sink") + minf(f.y + 0.1, 0.0) * 15.0 * rt
 	if f.y > 0.1 and sp > 10.0 * rt:
 		sink = f.y * sp * 0.6
 		velocity.x *= 1.0 - 0.7 * d * f.y
@@ -555,7 +577,7 @@ func _climb(d: float, st: Vector2, k: float, rt: float) -> void:
 
 func _swim(d: float, wish: Vector3, wy: float, k: float) -> void:
 	air_t = 0.0
-	var v := wish * (6.0 if act("sprint") else 3.8) * k
+	var v := wish * (6.0 if act("sprint") else 3.8) * k * gadget_mul("swim")
 	var depth := wy - (global_position.y + h() * 0.7)
 	v.y = clampf(depth * 3.0, -3.0 * k, 3.0 * k)
 	if act("jump"): v.y = 3.5 * k
@@ -576,6 +598,20 @@ func _step_up(d: float) -> void:
 		if test_move(global_transform.translated(lift + hv + hv.normalized() * 0.04 * h()), -lift, r):
 			if r.get_normal().y > 0.7:
 				global_position += lift + r.get_travel() + Vector3.UP * 0.002
+
+
+## Trampolines and big rubber ducks throw you back up.
+func _bouncy(fall: float) -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > 0.6 and c.get_collider() is Prop:
+			var pr := c.get_collider() as Prop
+			var pad: bool = pr.spec.kind == "pad"
+			if pad or (pr.spec.kind in ["duck", "bigduck"] and fall < -5.0 * sqrt(sc())):
+				velocity.y = clampf(maxf(-fall * (1.08 if pad else 0.8), 11.0 * sqrt(sc()) if pad else 0.0), 0.0, 32.0 * sqrt(sc()))
+				air_t = 0.0
+				Sfx.play("squeak", global_position, -4, (0.7 if pad else 1.2) / pow(sc(), 0.2), h() * 8)
+				return
 
 
 ## Shoulder loose things out of the way; giants send them flying.
@@ -613,7 +649,7 @@ func start_rag(v: Vector3) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func knock(v: Vector3) -> void:
-	if is_local and passenger_of == 0:
+	if is_local and passenger_of == 0 and not Gadgets.has(self, "anchor"):
 		start_rag(v)
 
 
@@ -755,6 +791,12 @@ func refresh_ride() -> void:
 	ex.position.y = sp.dims.y * 0.5
 	ride_vis.add_child(ex)
 	VehicleKit.dress(ex, sp)
+	bird = null
+	if sp.kind == "pigeon":
+		mi.visible = false
+		bird = Critters.Pigeon.new().build(sp.v)
+		bird.scale = Vector3.ONE * 0.344
+		ride_vis.add_child(bird)
 	add_child(ride_vis)
 
 
@@ -799,6 +841,8 @@ func _process(d: float) -> void:
 			var bs := Basis(Vector3.UP, yaw) * Basis.from_euler(Vector3(clampf(velocity.y * 0.03, -0.4, 0.4), 0, clampf(steer * speed_now * 0.012, -0.3, 0.3) + bob))
 			ride_vis.basis = bs.scaled(Vector3.ONE * k)
 			ride_vis.position = Vector3.UP * absf(bob) * sp.dims.y * k
+			if bird:
+				bird.animate(d, not is_on_floor() if is_local else absf(velocity.y) > 0.3 or global_position.y > 1.0, velocity.length() * 0.3, clampf(1.0 / sqrt(k), 0.3, 2.5))
 			body.position = seat_pos(0) - Vector3.UP * shown_h * 0.42
 			body.basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s)
 	elif mode == M.RIDER or passenger_of != 0:
@@ -806,6 +850,7 @@ func _process(d: float) -> void:
 		if passenger_of > 0:
 			body.position = -Vector3.UP * shown_h * 0.42
 			fig.animate(d, 0, "sit", Game.time, pitch)
+	_bubble_vis(d)
 	label.position = Vector3.UP * shown_h * 1.16
 	rope.visible = grapple != Vector3.INF
 	if rope.visible:
@@ -869,3 +914,25 @@ func _emote_pose() -> void:
 
 func view_scale() -> float:
 	return (cam.view_h if cam else shown_h) / 1.8
+
+
+var _bub: MeshInstance3D
+
+
+func _bubble_vis(d: float) -> void:
+	if not is_local:
+		bubble -= d
+	if bubble > 0.0 and _bub == null and DisplayServer.get_name() != "headless":
+		_bub = MeshInstance3D.new()
+		var s := SphereMesh.new()
+		_bub.mesh = s
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.75, 0.92, 1.0, 0.22)
+		m.rim_enabled = true
+		_bub.material_override = m
+		add_child(_bub)
+	if _bub:
+		_bub.visible = bubble > 0.0
+		_bub.scale = Vector3.ONE * shown_h * 1.3
+		_bub.position = Vector3.UP * shown_h * 0.5

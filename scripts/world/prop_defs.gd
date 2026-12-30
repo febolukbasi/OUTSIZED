@@ -48,6 +48,7 @@ const K := {
 	"matchbox": ["matchbox", Vector3(0.055, 0.018, 0.036), 0.01, ""],
 	"paperplane": ["paper plane", Vector3(0.16, 0.05, 0.24), 0.005, ""],
 	"vacuum": ["robot vacuum", Vector3(0.34, 0.09, 0.34), 3.2, ""],
+	"pigeon": ["pigeon", Vector3(0.18, 0.32, 0.4), 0.35, ""],
 	"suitcase": ["suitcase", Vector3(0.7, 0.55, 0.24), 6.0, ""],
 	"shoebox": ["shoebox", Vector3(0.34, 0.13, 0.2), 0.4, "keep"],
 	"robot": ["toy robot", Vector3(0.14, 0.24, 0.1), 0.35, ""],
@@ -556,6 +557,15 @@ static func _model(k: MeshKit, kind: String, v: int, d: Vector3) -> void:
 		"matchbox":
 			k.box(Vector3(0, h / 2, 0), d, Color(0.85, 0.7, 0.25), Vector2(0.8, 0), 0.0005).box(Vector3(0, h * 0.98, 0), Vector3(w * 0.7, 0.001, l * 0.6), Color(0.65, 0.1, 0.08))
 			for sz: int in [-1, 1]: k.box(Vector3(0, h / 2, sz * l / 2), Vector3(w, h * 0.7, 0.0006), Color(0.22, 0.12, 0.1), Vector2(1, 0))
+		"pigeon":
+			var g := Color(0.5, 0.54, 0.62)
+			k.at(Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 0.344)
+			k.loft([[Vector3(0, 0.48, 0.78), 0.10, 0.02], [Vector3(0, 0.42, 0.36), 0.15, 0.12], [Vector3(0, 0.40, 0.12), 0.23, 0.2], [Vector3(0, 0.42, -0.12), 0.22, 0.21], [Vector3(0, 0.52, -0.27), 0.14, 0.15], [Vector3(0, 0.78, -0.33), 0.09, 0.09]], g, Vector2(1, 0), 16)
+			k.ball(Vector3(0, 0.82, -0.33), Vector3(0.1, 0.1, 0.11), g * 0.9).loft([[Vector3(0, 0.81, -0.42), 0.035, 0.03], [Vector3(0, 0.78, -0.54), 0.004, 0.004]], Color(0.9, 0.6, 0.25), Vector2(1, 0), 8)
+			for sx: int in [-1, 1]:
+				k.ball(Vector3(sx * 0.075, 0.85, -0.38), Vector3.ONE * 0.04, Color.WHITE).ball(Vector3(sx * 0.09, 0.85, -0.405), Vector3.ONE * 0.018, Color(0.03, 0.03, 0.04))
+				k.ball(Vector3(sx * 0.2, 0.46, 0.12), Vector3(0.05, 0.13, 0.36), g * 0.75).cyl(Vector3(sx * 0.08, 0.12, 0.03), 0.018, 0.24, Color(0.9, 0.45, 0.35))
+			k.home()
 		"paperplane":
 			var pp := Color(0.95, 0.95, 0.92)
 			for sx: int in [-1, 1]:

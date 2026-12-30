@@ -210,3 +210,35 @@ func shot_zone() -> void:
 		eye(o + at[zz][0], o + at[zz][1], 68)
 		await settle(3)
 		await snap("z_" + zz, 5)
+
+
+func shot_bag() -> void:
+	hour(17.0)
+	weather("clear")
+	var p := Game.me()
+	p.coins = 60
+	Gadgets.grant(p, "trombone")
+	Gadgets.grant(p, "shoes")
+	Game.world.bag.open("bag")
+	await settle(4)
+
+
+func shot_sofa() -> void:
+	Game.world.bag.close()
+	hour(17.5)
+	weather("clear")
+	var w := Game.world
+	var sofa: int = r.find("sofa", Vector3(30, 0, 34))
+	Game.me().teleport(w.props.pos_of(sofa) + Vector3(2.2, 0.2, 0))
+	await settle(4)
+	var sp := w.props.wake(sofa).duplicate()
+	sp["mods"] = ["wheels", "wings", "rockets"]
+	w.props.put(sp)
+	w.players.req_ride.rpc_id(1, sofa)
+	await settle(4)
+	var p := Game.me()
+	p.yaw = -0.6
+	p.position = Vector3(52, 14, 70)
+	p.set_physics_process(false)
+	await settle(4)
+	eye(p.position + Vector3(4, 1.8, 4.5), p.position + Vector3(0, 0.6, 0), 60)

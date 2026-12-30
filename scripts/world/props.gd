@@ -13,6 +13,7 @@ enum { WORLD, POCKET, HAND, RIDE, GADGET }
 var over := {}               ## id -> spec
 var nodes := {}              ## id -> Prop
 var next_id := DYN
+var built := 0               ## mm sealed inside crafted gadgets; part of the ledger.
 var vault := 0               ## mm hidden by the size thief; part of the ledger.
 var _send := 0.0
 var _cull := 0.0
@@ -164,7 +165,7 @@ func _gone(id: int) -> void:
 
 ## The conservation law. Must always be zero.
 func audit() -> int:
-	var sum := vault
+	var sum := vault + built
 	for id: int in over:
 		sum += int(over[id].size) - int(over[id].gen)
 	for p: Player in Game.world.players.all():
@@ -501,12 +502,13 @@ func snapshot() -> Dictionary:
 	for id: int in nodes:
 		if over.has(id):
 			over[id].xf = nodes[id].global_transform
-	return {"over": over, "next": next_id, "vault": vault}
+	return {"over": over, "next": next_id, "vault": vault, "built": built}
 
 
 func restore(d: Dictionary) -> void:
 	next_id = d.next
 	vault = d.vault
+	built = d.get("built", 0)
 	for id: int in d.over:
 		over[id] = d.over[id]
 		if CityGen.is_city_id(id):

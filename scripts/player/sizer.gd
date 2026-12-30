@@ -222,11 +222,11 @@ func _keys() -> void:
 	if Input.is_action_just_pressed("throw"):
 		var dir := player.look()
 		if player.carry_id:
-			pl.req_release.rpc_id(1, player.carry_id, player.eye() + dir * player.h() * 0.8, player.yaw, dir * 15.0 * sqrt(player.sc()) + player.velocity)
+			pl.req_release.rpc_id(1, player.carry_id, player.eye() + dir * player.h() * 0.8, player.yaw, dir * 15.0 * sqrt(player.sc()) * player.gadget_mul("throw") + player.velocity)
 		elif pk.size() > 0:
 			var gentle := Input.is_action_pressed("crouch")
 			pl.req_release.rpc_id(1, pk[pocket_i], place_point() if gentle else player.eye() + dir * player.h() * 0.7, player.yaw,
-				Vector3.ZERO if gentle else dir * 15.0 * sqrt(player.sc()) + player.velocity)
+				Vector3.ZERO if gentle else dir * 15.0 * sqrt(player.sc()) * player.gadget_mul("throw") + player.velocity)
 		else:
 			pl.req_throw_friend.rpc_id(1, dir)
 	if Input.is_action_just_pressed("ping") and aim.hit:

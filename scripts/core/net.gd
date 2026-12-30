@@ -209,6 +209,16 @@ func _process(d: float) -> void:
 		_time_up.rpc_id(1, Time.get_ticks_msec())
 
 
+@rpc("authority", "call_remote", "reliable")
+func _set_clock(t: float) -> void:
+	Game.time = t
+
+
+## Host: jump the shared clock.
+func push_clock() -> void:
+	_set_clock.rpc(Game.time)
+
+
 @rpc("any_peer", "call_remote", "unreliable")
 func _time_up(ms: int) -> void:
 	_time_down.rpc_id(multiplayer.get_remote_sender_id(), ms, Game.time)

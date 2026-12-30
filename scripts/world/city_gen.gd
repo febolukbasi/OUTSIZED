@@ -183,7 +183,7 @@ func _block(ds: int) -> void:
 		for q in _r.randi_range(5, 10):
 			var along := _r.randf_range(a + 4, a + span - 4)
 			var g := a + cw + alley * 0.5 + _r.randf_range(-0.8, 0.8)
-			var k: String = ["crate", "bin", "barrel", "crate", "pallet", "bin", "sofa", "tire", "fridge", "matchbox"][_r.randi() % 10]
+			var k: String = ["crate", "bin", "barrel", "crate", "pallet", "bin", "sofa", "tire", "fridge", "matchbox", "spring", "fan", "extinguisher", "chair"][_r.randi() % 14]
 			if k == "pallet" and ds != 5:
 				k = "bin"
 			if _r.randf() < 0.5: _add(k, g, KERB, along, _r.randf() * TAU)
@@ -253,6 +253,7 @@ func _plaza() -> void:
 	_add("trombone", 52, KERB, 44.5, 0.4)
 	_add("blower", 33, KERB, 60, 1.4)
 	_add("shoebox", 70, KERB, 80, 0.3)
+	for i in 9: _add("pigeon", 57 + cos(i * 0.7) * (7.0 + i % 3), KERB, 57 + sin(i * 0.7) * (7.0 + i % 3), i * 2.0)
 	for i in 6: _add(["tire", "spring", "fan", "extinguisher", "umbrella", "suitcase"][i], 24 + i * 1.5, KERB, 46, i)
 
 
@@ -309,3 +310,5 @@ func _street(ds: int) -> void:
 		_add("hotdog", x - 0.3, KERB + 1.16, 17.4)
 		_add("donut", x + 0.3, KERB + 1.16, 17.4)
 	if _r.randf() < 0.4: _add(["sandwich", "cup", "apple", "paperplane", "marble", "matchbox", "duck"][_r.randi() % 7], _r.randf_range(20, 90), KERB, 17.0, _r.randf() * TAU)
+	if _r.randf() < 0.5:
+		for i in _r.randi_range(1, 4): _add("pigeon", _r.randf_range(24, 90), KERB, _r.randf_range(15.6, 17.4), _r.randf() * TAU)

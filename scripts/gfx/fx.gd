@@ -54,6 +54,7 @@ func _ready() -> void:
 	_make("dust", 60, 1.6, Color(0.72, 0.66, 0.58, 0.5), true, 0.0)
 	_make("ring", 48, 0.9, Color(0.8, 0.74, 0.66, 0.4), true, 1.0)
 	_make("spark", 40, 0.7, Color(1.0, 0.6, 0.2), false, 0.0)
+	_make("confetti", 80, 2.6, Color(1, 1, 1), false, 0.0)
 	_make("chunk", 28, 1.8, Color(0.5, 0.46, 0.42), false, 0.0)
 	_make("splash", 60, 1.1, Color(0.8, 0.9, 0.95, 0.6), true, 0.0)
 
@@ -98,6 +99,15 @@ func _make(n: String, amount: int, life: float, colr: Color, soft: bool, flat: f
 		var gt := GradientTexture1D.new()
 		gt.gradient = g
 		pm.color_ramp = gt
+		if n == "confetti":
+			pm.gravity = Vector3(0, -1.2, 0)
+			pm.initial_velocity_max = 4.0
+			var rainbow := Gradient.new()
+			rainbow.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+			rainbow.colors = PackedColorArray([Color("d9534a"), Color("f2b84b"), Color("7fb069"), Color("4f86c6"), Color("b57ba6")])
+			var rt := GradientTexture1D.new()
+			rt.gradient = rainbow
+			pm.color_initial_ramp = rt
 		p.process_material = pm
 		if soft:
 			var q := QuadMesh.new()

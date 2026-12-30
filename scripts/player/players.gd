@@ -243,7 +243,7 @@ func req_release(id: int, at: Vector3, facing: float, vel: Vector3) -> void:
 		at = p.eye() + p.look() * p.h()
 	var b := Basis(Vector3.UP, facing)
 	var hh: float = sp.dims.y * 0.5 * PropDefs.scale_of(sp) * Zones.mag(at)
-	Game.world.props.release(id, Transform3D(b, at + Vector3.UP * (hh + 0.005)), vel.limit_length(28.0 * sqrt(p.sc())))
+	Game.world.props.release(id, Transform3D(b, at + Vector3.UP * (hh + 0.005)), vel.limit_length((56.0 if Gadgets.has(p, "pitcher") else 28.0) * sqrt(p.sc())))
 	_blip.rpc("unpocket", at)
 	Events.emit_event("drop", {"peer": p.peer, "id": id, "kind": sp.kind, "title": PropDefs.title(sp), "pos": at, "size": sp.size, "vel": vel.length()})
 
