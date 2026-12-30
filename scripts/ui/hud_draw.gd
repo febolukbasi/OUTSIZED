@@ -70,11 +70,32 @@ func _draw() -> void:
 		var sh := Game.world.shows.cur
 		if sh and sh.target != Vector3.INF:
 			_marker(p, "show", sh.target, Ui.YELLOW, "")
+	_flow(p.flow)
 	_pings(p)
 	_clock()
 	_friends()
 	if hud.help_on:
 		_help()
+
+
+## The chain of moves in progress: quiet, off to the right, gone when you stop.
+func _flow(f: Flow) -> void:
+	if f == null:
+		return
+	var at := Vector2(size.x - 60, size.y * 0.5 - 40)
+	if f.names.size() >= 2:
+		var fs := 46.0 + f.pulse * 12.0
+		_text(at, str(f.score), fs, Ui.YELLOW, 2, _fat, 12)
+		_text(at + Vector2(0, 32), "x%d" % f.mult, 28, Ui.ORANGE.lightened(0.15), 2, _fat, 9)
+		for i in mini(4, f.names.size()):
+			_text(at + Vector2(0, 66 + i * 25), f.names[f.names.size() - 1 - i], 21, Color(Hud.INK, 1.0 - i * 0.24), 2)
+		if f.calm > 0.0:
+			draw_rect(Rect2(at + Vector2(-90 * (1.0 - f.calm / 1.1), 42), Vector2(90 * (1.0 - f.calm / 1.1), 4)), Hud.INK)
+	elif not f.done.is_empty():
+		var a := clampf(f.done.t * 2.0, 0.0, 1.0)
+		var c: Color = Ui.YELLOW if f.done.good else Ui.PINK
+		_text(at, f.done.text, 50, Color(c, a), 2, _fat, 12)
+		_text(at + Vector2(0, 32), f.done.sub, 24, Color(Hud.INK, a), 2)
 
 
 # --- Crosshair -------------------------------------------------------------------------------------

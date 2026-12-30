@@ -69,6 +69,16 @@ var _flap := 0.0
 var _last_ok := Vector3.ZERO
 var _last_t := 0.0
 var _rider_off := Vector3.ZERO
+var flow: Flow                  ## Only for the local player.
+var slamming := false
+var _slam_y := 0.0
+var _slam_t := -9.0             ## Seconds since a slam landed; negative long ago.
+var flip := -1.0                ## 0..1 through a somersault, or -1.
+var flips := 0
+var sq := 0.0                   ## Squash (+) and stretch (-), a spring.
+var _sqv := 0.0
+var _swooped := false
+var _yaw_shown := 0.0
 
 
 func setup(id: int) -> void:
@@ -115,6 +125,9 @@ func setup(id: int) -> void:
 		cam = PlayerCam.new()
 		cam.player = self
 		add_child(cam)
+		flow = Flow.new()
+		flow.player = self
+		add_child(flow)
 
 
 ## Height in simulated metres (interiors are magnified).
@@ -416,6 +429,7 @@ func _simulate(d: float) -> void:
 		if not act("grapple"):
 			grapple = Vector3.INF
 			velocity.y += 2.5 * rt
+			if velocity.length() > 13.0 * rt: flow.add("Swing")
 		else:
 			var to := grapple - (global_position + Vector3.UP * h() * 0.6)
 			if to.length() < h() * 0.9:
@@ -460,10 +474,12 @@ func _ground(d: float, wish: Vector3, st: Vector2, s: float, k: float, rt: float
 	var hv := Vector3(velocity.x, 0, velocity.z)
 	var sprint := act("sprint")
 	var top := (8.4 if sprint else 4.6) * k * gadget_mul("speed")
+	_slam_t += d
 	if on:
-		if air_t > 0.25:
+		if air_t > 0.25 or slamming:
 			_land(air_t)
 		air_t = 0.0
+		flips = 0
 		air_jump = true
 		_coyote = 0.12
 		if mode == M.GLIDE:
@@ -472,6 +488,7 @@ func _ground(d: float, wish: Vector3, st: Vector2, s: float, k: float, rt: float
 			if mode != M.SLIDE:
 				set_mode(M.SLIDE)
 				hv *= 1.32
+				flow.add("Slide")
 			var slope := get_floor_normal()
 			hv += Vector3(slope.x, 0, slope.z) * 26.0 * rt * d
 			hv = hv.move_toward(Vector3.ZERO, 2.6 * k * d) + wish * 3.5 * k * d
@@ -489,17 +506,29 @@ func _ground(d: float, wish: Vector3, st: Vector2, s: float, k: float, rt: float
 		if mode == M.SLIDE:
 			set_mode(M.WALK)
 		velocity.y -= G * d
+		if hit("crouch") and air_t > 0.12 and not slamming and grapple == Vector3.INF:
+			_slam_start(rt)
+		if slamming:
+			velocity.y = minf(velocity.y - G * 2.2 * d, -4.0 * rt)
+			hv *= exp(-3.0 * d)
+		elif hit("sprint") and air_t > 0.1 and flip < 0.0 and mode == M.WALK:
+			_flip_start()
 		var ctl := 14.0 * k * d
 		if hv.length() < top or hv.dot(wish) < 0:
 			hv += wish * ctl
-		if mode != M.GLIDE and act("jump") and velocity.y < -0.5 * rt and air_t > 0.22:
+		if mode != M.GLIDE and not slamming and act("jump") and velocity.y < -0.5 * rt and air_t > 0.22:
 			set_mode(M.GLIDE)
 			Sfx.play("flap", global_position, -8, 1.0 / rt, h() * 6)
 		if mode == M.GLIDE:
 			_glide(d, rt)
 			hv = Vector3(velocity.x, 0, velocity.z)
+			if velocity.length() > 19.0 * rt and not _swooped:
+				_swooped = true
+				flow.add("Swoop")
 			if not act("jump"):
 				set_mode(M.WALK)
+		else:
+			_swooped = false
 		if st.y < -0.3 or act("jump"):
 			_try_climb(st, rt)
 	velocity.x = hv.x
@@ -511,10 +540,17 @@ func _ground(d: float, wish: Vector3, st: Vector2, s: float, k: float, rt: float
 		_jumpbuf = 0.0
 		_coyote = 0.0
 		var boost := 1.18 if mode == M.SLIDE else 1.0
+		if _slam_t < 0.35:
+			boost = 1.55
+			flow.add("Slam jump")
+		elif mode == M.SLIDE:
+			flow.add("Long jump")
 		velocity.y = maxf(velocity.y, 0) + 7.2 * rt * boost * gadget_mul("jump")
+		_sqv = -7.0
 		if s > 4.0:
 			# Giants leap across blocks.
 			velocity += wish * 9.0 * rt
+			if wish != Vector3.ZERO: flow.add("Giant leap")
 		if mode == M.SLIDE:
 			set_mode(M.WALK)
 		Sfx.play("jump", global_position, -6, 1.0 / pow(s, 0.3), h() * 6)
@@ -572,6 +608,7 @@ func _climb(d: float, st: Vector2, k: float, rt: float) -> void:
 		if not foot.is_empty() and st.y < 0.0:
 			# Mantle over the edge.
 			velocity = Vector3.UP * 5.6 * rt + forward() * 3.4 * k
+			flow.add("Vault")
 		return
 	var n: Vector3 = w.normal
 	var side := Vector3.UP.cross(n).normalized()
@@ -587,6 +624,7 @@ func _climb(d: float, st: Vector2, k: float, rt: float) -> void:
 			velocity = Vector3.UP * 8.4 * rt
 		else:
 			velocity = n * 6.5 * k + Vector3.UP * 6.8 * rt
+			flow.add("Wall kick")
 	elif act("crouch"):
 		set_mode(M.WALK)
 		_climb_cd = 0.4
@@ -628,6 +666,13 @@ func _bouncy(fall: float) -> void:
 			if pad or (pr.spec.kind in ["duck", "bigduck"] and fall < -5.0 * sqrt(sc())):
 				velocity.y = clampf(maxf(-fall * (1.08 if pad else 0.8), 11.0 * sqrt(sc()) if pad else 0.0), 0.0, 32.0 * sqrt(sc()))
 				air_t = 0.0
+				if slamming:
+					# Slamming into something springy sends it all back.
+					velocity.y = minf(velocity.y * 1.35, 40.0 * sqrt(sc()))
+					slamming = false
+				flip = -1.0
+				_sqv = -9.0
+				flow.add("Bounce")
 				Sfx.play("squeak", global_position, -4, (0.7 if pad else 1.2) / pow(sc(), 0.2), h() * 8)
 				return
 
@@ -644,12 +689,74 @@ func _push(_d: float) -> void:
 				Game.world.players.req_push.rpc_id(1, pr.id, -c.get_normal() * clampf(velocity.length() * 0.6 + 1.0 * s, 0.2, 30.0))
 
 
+func _slam_start(rt: float) -> void:
+	slamming = true
+	flip = -1.0
+	_slam_y = global_position.y
+	set_mode(M.WALK)
+	# A small hop first: the moment of hanging there is what makes the drop feel heavy.
+	velocity = Vector3(velocity.x * 0.4, 3.2 * rt, velocity.z * 0.4)
+	_sqv = -8.0
+	Sfx.play("dash", global_position, -10, 1.0 / pow(sc(), 0.3), h() * 6)
+	Game.world.players.req_move.rpc_id(1, 1)
+
+
+func _flip_start() -> void:
+	flip = 0.0
+	flips = 0
+	velocity.y = maxf(velocity.y, 1.5 * sqrt(sc()))
+	Sfx.play("dash", global_position, -14, 1.4 / pow(sc(), 0.3), h() * 5)
+	Game.world.players.req_move.rpc_id(1, 2)
+
+
+## Everybody else sees the same move.
+func show_move(m: int) -> void:
+	match m:
+		0:
+			slamming = false
+			_sqv = 9.0
+		1: slamming = true
+		2:
+			flip = 0.0
+			flips = 0
+
+
+func _slam_land() -> void:
+	slamming = false
+	_slam_t = 0.0
+	var rt := sqrt(sc())
+	var drop := clampf((_slam_y - global_position.y) / h(), 0.3, 12.0)
+	_sqv = 15.0
+	velocity.x *= 0.3
+	velocity.z *= 0.3
+	flow.add("Slam")
+	Game.world.fx.shake(clampf(0.25 + drop * 0.05, 0, 0.7))
+	if cam: cam.kick -= 5.0
+	Game.world.hud.tutor.mark("slam")
+	Game.world.players.req_slam.rpc_id(1, drop)
+	if rt > 2.0:
+		Game.world.players.req_stomp.rpc_id(1, clampf(drop * 0.5, 0.5, 4.0))
+
+
 func _land(t: float) -> void:
 	var s := sc()
+	if slamming:
+		_slam_land()
+		return
+	_sqv = clampf(3.0 + t * 7.0, 3.0, 13.0)
+	if t > 0.5:
+		Game.world.fx.burst("dust", global_position, h() * clampf(t * 0.25, 0.1, 0.4))
+	if flip >= 0.0:
+		var bad := flip > 0.22 and flip < 0.72
+		flip = -1.0
+		if bad:
+			start_rag(Vector3(velocity.x, 1.5, velocity.z))
+			Events.say("Under-rotated.")
+			return
 	Sfx.play("land", global_position, clampf(-8.0 + t * 6.0, -8, 4), 1.0 / pow(s, 0.35), h() * 10)
 	if s > 4.0:
 		Game.world.players.req_stomp.rpc_id(1, clampf(t, 0.3, 4.0))
-	elif t > 1.7 and velocity.y > -1.0 and mode != M.GLIDE and gadget_mul("jump") < 1.1:
+	elif t > 1.7 and flips == 0 and velocity.y > -1.0 and mode != M.GLIDE and gadget_mul("jump") < 1.1:
 		start_rag(Vector3(velocity.x, 2.0, velocity.z))
 
 
@@ -659,6 +766,8 @@ func start_rag(v: Vector3) -> void:
 	if mode == M.DRIVE:
 		Game.world.players.req_dismount.rpc_id(1)
 	grapple = Vector3.INF
+	slamming = false
+	flip = -1.0
 	set_mode(M.RAG)
 	velocity = v + Vector3.UP * 1.5 * sqrt(sc())
 	spin = Vector3(randf_range(-7, 7), randf_range(-3, 3), randf_range(-7, 7))
@@ -832,11 +941,24 @@ func _process(d: float) -> void:
 	else:
 		shown_h = h()
 	var s := shown_h / 1.8
-	body.scale = Vector3.ONE * s
+	# Squash and stretch: a stiff spring that settles in about a third of a second.
+	var sd := minf(d, 0.03)
+	_sqv += (-190.0 * sq - 15.0 * _sqv) * sd
+	sq = clampf(sq + _sqv * sd, -0.3, 0.42)
+	var sv := Vector3(1.0 + sq * 0.55, 1.0 - sq, 1.0 + sq * 0.55) * s
+	if flip >= 0.0:
+		flip += d / (0.62 * clampf(sqrt(s), 0.6, 2.2))
+		if flip >= 1.0:
+			flips += 1
+			if flow: flow.add("Flip" if flips == 1 else "Double flip")
+			flip = flip - 1.0 if is_local and act("sprint") and air_t > 0.0 else -1.0
+	if mode != M.WALK:
+		flip = -1.0
+		if mode != M.WALK and not is_local: slamming = false
 	var stride := Vector2(velocity.x, velocity.z).length() / maxf(shown_h, 0.001)
 	var pose: String = POSE[mode]
 	if mode == M.WALK and (air_t > 0.15 if is_local else absf(velocity.y) > 2.5 * sqrt(s)):
-		pose = "air"
+		pose = "sit" if slamming or flip > 0.08 and flip < 0.85 else "air"
 	if mode == M.WALK and pose == "walk" and carrying():
 		pose = "carry"
 	fig.animate(d, stride, pose, Game.time * (1.0 / maxf(sqrt(s), 0.4)), pitch, aiming, clampf((s - 3.0) * 0.1, 0, 1))
@@ -850,9 +972,17 @@ func _process(d: float) -> void:
 		body.basis = (Basis(spin.normalized(), spin.length() * d) * body.basis.orthonormalized()).scaled(Vector3.ONE * s) if spin.length() > 0.01 else body.basis
 		body.position = Vector3.UP * shown_h * 0.2 - body.basis.orthonormalized().y * shown_h * 0.45
 	else:
-		var b := Basis(Vector3.UP, lerp_angle(body.rotation.y, face, 1.0 - exp(-14.0 * d)))
-		body.basis = b.scaled(Vector3.ONE * s)
+		var b := Basis(Vector3.UP, lerp_angle(_yaw_shown, face, 1.0 - exp(-14.0 * d)))
 		body.position = Vector3.ZERO
+		if flip >= 0.0:
+			var fb := b * Basis(Vector3.RIGHT, -TAU * smoothstep(0.0, 1.0, flip))
+			var mid := Vector3.UP * shown_h * 0.5
+			body.position = mid - fb * mid
+			body.basis = fb.scaled(sv)
+			_yaw_shown = b.get_euler().y
+		else:
+			body.basis = b.scaled(sv)
+			_yaw_shown = b.get_euler().y
 	if mode == M.DRIVE and ride_vis:
 		var sp := ride()
 		if not sp.is_empty():
@@ -885,6 +1015,13 @@ func _process(d: float) -> void:
 		if step_acc > PI:
 			step_acc = 0.0
 			_footstep(s)
+			if stride > 3.6 and Settings.q() > 0:
+				Game.world.fx.burst("dust", global_position, shown_h * 0.09)
+	if mode == M.SLIDE:
+		step_acc += d * 9.0
+		if step_acc > 1.0:
+			step_acc = 0.0
+			Game.world.fx.burst("dust", global_position, shown_h * 0.16)
 	if is_local:
 		_zone_check()
 
@@ -928,6 +1065,14 @@ func _emote_pose() -> void:
 		"sit":
 			fig.animate(0.1, 0, "sit", t)
 			fig.hips.position.y = 0.42
+		"flex":
+			fig.chest.rotation.y = sin(t * 2.2) * 0.35
+			for i in 2:
+				(fig.arm[i][0] as Node3D).rotation = Vector3(0.2, 0, (i * 2 - 1) * (1.5 + sin(t * 4.4) * 0.12))
+				(fig.arm[i][1] as Node3D).rotation = Vector3(0, 0, (i * 2 - 1) * (1.9 + sin(t * 4.4) * 0.25))
+		"spin":
+			fig.hips.rotation.y = t * 13.0
+			for i in 2: (fig.arm[i][0] as Node3D).rotation = Vector3(0, 0, (i * 2 - 1) * 1.5)
 		"panic":
 			for i in 2: (fig.arm[i][0] as Node3D).rotation = Vector3(3.0 + sin(t * 22.0 + i) * 0.4, 0, (i * 2 - 1) * 0.3)
 

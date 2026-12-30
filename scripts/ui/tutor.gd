@@ -14,6 +14,7 @@ const TIPS := [
 	["glide", "Jump off something tall and hold [Space] to glide"],
 	["grapple", "Hold [Q] to grapple towards whatever you look at"],
 	["slam", "In mid-air, tap [Ctrl] to slam the ground"],
+	["flip", "In mid-air, tap [Shift] to somersault. Finish it and any fall is a soft one"],
 	["trick", "In mid-air, tap [R] to go limp. Land on something soft"],
 	["map", "[M] opens the map: people, games and trouble"],
 	["emote", "Hold [B] and flick the mouse to emote"],
@@ -152,6 +153,7 @@ func _watch(p: Player) -> void:
 	if p.mode == Player.M.GLIDE: mark("glide")
 	if p.grapple != Vector3.INF: mark("grapple")
 	if p.mode == Player.M.RAG: mark("trick")
+	if p.flip >= 0.0: mark("flip")
 	if p.emote_t > 0.0: mark("emote")
 	if Game.world.bag.visible and Game.world.bag.tab == "map": mark("map")
 	_tank = p.tank_mm

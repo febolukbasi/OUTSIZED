@@ -475,6 +475,78 @@ func _ping(who: int, at: Vector3, what: String) -> void:
 	Sfx.play("ping", at, 0, 1.0, 60)
 
 
+## 0 slam landed, 1 slam, 2 flip. The mover already sees it; everyone else needs telling.
+@rpc("any_peer", "call_local", "reliable")
+func req_move(m: int) -> void:
+	var p := _me()
+	if p and m in [1, 2]:
+		_move.rpc(p.peer, m)
+
+
+@rpc("authority", "call_local", "reliable")
+func _move(who: int, m: int) -> void:
+	var p := get_player(who)
+	if p and not p.is_local:
+		p.show_move(m)
+
+
+## Ground slam: shoves loose things, pops nearby people into the air, cracks fragile things underfoot.
+@rpc("any_peer", "call_local", "reliable")
+func req_slam(drop: float) -> void:
+	var p := _me()
+	if p == null or Time.get_ticks_msec() < int(p.get_meta("slam", 0)):
+		return
+	p.set_meta("slam", Time.get_ticks_msec() + 250)
+	drop = clampf(drop, 0.3, 12.0)
+	var r := p.h() * (1.6 + drop * 0.28)
+	var rt := sqrt(p.sc())
+	var pr := Game.world.props
+	pr.disturb(AABB(p.global_position - Vector3(r, p.h() * 0.3, r), Vector3(r * 2, p.h() * 1.3, r * 2)))
+	var n := 0
+	for id: int in pr.nodes.keys():
+		var q: Prop = pr.nodes[id]
+		var v := q.global_position - p.global_position
+		if q.freeze or v.length() > r + q.extents().length() * 0.5 or q.spec.size > p.size_mm * 2.2:
+			continue
+		var away := Vector3(v.x, 0, v.z).normalized()
+		q.sleeping = false
+		q.linear_velocity = (away * 3.5 + Vector3.UP * (3.2 + drop * 0.45)) * rt * clampf(sqrt(p.sc() * 90.0 / q.mass), 0.25, 1.3)
+		q.angular_velocity = Vector3(away.z, 0.3, -away.x) * 4.0
+		n += 1
+		if PropDefs.has(q.spec.kind, "break") and v.length() < p.h() * 0.9 and drop > 1.5:
+			pr.shatter(id)
+	for q: Player in all():
+		var v := q.global_position - p.global_position
+		if q != p and v.length() < r and q.passenger_of == 0 and q.mode != Player.M.DRIVE:
+			q.launch.rpc_id(q.peer, Vector3.ZERO, Vector3.UP * (4.0 + drop * 0.5) * rt)
+	_slammed.rpc(p.peer, p.global_position, p.h(), drop)
+	if n > 3 or drop > 4.0:
+		Events.emit_event("slam", {"peer": p.peer, "pos": p.global_position, "title": "%d things" % n})
+
+
+@rpc("authority", "call_local", "reliable")
+func _slammed(who: int, at: Vector3, tall: float, drop: float) -> void:
+	var p := get_player(who)
+	if p and not p.is_local:
+		p.show_move(0)
+	Sfx.play("slam", at, clampf(-6.0 + drop, -6, 4), 1.0 / pow(tall / 1.8, 0.2), tall * 14.0)
+	var fx := Game.world.fx
+	fx.burst("ring", at + Vector3.UP * tall * 0.03, tall * (0.5 + drop * 0.07))
+	fx.burst("dust", at, tall * (0.35 + drop * 0.05))
+
+
+## A banked chain of moves. The host decides what it is worth.
+@rpc("any_peer", "call_local", "reliable")
+func req_flow(score: int, n: int) -> void:
+	var p := _me()
+	if p == null or n < 2 or Time.get_ticks_msec() < int(p.get_meta("flow", 0)):
+		return
+	p.set_meta("flow", Time.get_ticks_msec() + 2000)
+	p.coins += clampi(score / 400, 0, 15)
+	p.host_sync()
+	Game.world.shows.record("Best flow", float(score), "%d points, %d moves" % [score, n], false, p)
+
+
 @rpc("any_peer", "call_local", "reliable")
 func req_emote(e: String) -> void:
 	var p := _me()
