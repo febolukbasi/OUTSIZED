@@ -568,3 +568,4 @@ func _emote(who: int, e: String) -> void:
 	var p := get_player(who)
 	if p:
 		p.do_emote(e)
+		Game.world.folk.on_emote(p, e)

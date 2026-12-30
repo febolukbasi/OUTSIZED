@@ -42,6 +42,10 @@ func _find() -> void:
 		_identify(h.collider, h.shape)
 	if aim.type == "" or (aim.type == "prop" and PropDefs.is_building(aim.sp.kind)):
 		_assist(end, from, dir)
+	if aim.type == "" or (aim.type == "prop" and PropDefs.is_building(aim.sp.kind)):
+		var who := Game.world.folk.pick(from, dir, end)
+		if who:
+			aim.merge({"type": "actor", "id": who, "title": "Passer-by", "pos": Game.world.folk.where(Folk.key_of(who)) + Vector3.UP}, true)
 
 
 func _identify(o: Object, shape: int) -> void:
@@ -172,6 +176,11 @@ func outlook() -> Dictionary:
 			var ts := Game.world.props.spec(tether)
 			bank = maxi(0, int(ts.size) - PropDefs.min_mm(ts))
 		return {"now": sp.size, "to": Props.preview(sp, give, c, bank, room)}
+	if lock_aim.type == "actor" and Folk.is_folk(lock_aim.id):
+		var now := Folk.size_of(Folk.key_of(lock_aim.id))
+		var to := mini(Folk.MAX, now + player.tank_mm) if give else Folk.MIN
+		var t := roundi(now * pow(float(to) / now, c))
+		return {"now": now, "to": t if give else maxi(t, now - room)}
 	if lock_aim.type == "player":
 		var q := Game.world.players.get_player(lock_aim.id)
 		if q:

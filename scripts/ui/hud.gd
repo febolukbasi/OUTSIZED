@@ -55,6 +55,7 @@ func _ready() -> void:
 	draw_c.hud = self
 	draw_c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	draw_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(Bubbles.new())
 	add_child(draw_c)
 	toasts = Ui.col(8)
 	toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 30)

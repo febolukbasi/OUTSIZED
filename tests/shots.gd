@@ -740,3 +740,61 @@ func shot_door() -> void:
 	Game.world.story._make("key", Vector3(58.5, 1.0, 88), 900)
 	eye(Vector3(52, 3.0, 82), Vector3(56, 4, 95), 65)
 	await settle(30)
+
+
+## A street with people in it, all of whom have noticed.
+func _busy(at: Vector3, h := 13.0) -> void:
+	Game.flags["opened"] = {"x": true}
+	hour(h)
+	Game.me().teleport(at)
+	await settle(20)
+	await loaded_near(at)
+	await settle(40)
+
+
+func _all(pose: int, at: Vector3, kind: String) -> void:
+	var f := Game.world.folk
+	var n := 0
+	for k: Vector3i in f.live:
+		if f.live[k].pos.distance_to(Game.me().global_position) < 25.0:
+			f.react(k, pose if pose >= 0 else 1 + f.live[k].hh % 5, 60.0, at)
+			n += 1
+			if n % 3 == 0: f.speak(k, kind)
+
+
+func shot_folk() -> void:
+	await _busy(Vector3(130, 0.3, 17.5))
+	eye(Vector3(127, 2.2, 14.6), Vector3(140, 1.0, 17.5), 60)
+	await settle(4)
+	_all(-1, Vector3(131, 1.5, 15), "grew")
+	await _hold()
+
+
+## Keeps speech up while the slow renderer catches up.
+func _hold() -> void:
+	await settle(10)
+	for b: Dictionary in Bubbles.one.all: b.life = 90.0
+
+
+func shot_folk_rain() -> void:
+	weather("rain", 1.0)
+	await _busy(Vector3(130, 0.3, 17.5), 17.0)
+	eye(Vector3(127, 2.2, 14.6), Vector3(140, 1.0, 17.5), 60)
+	await settle(10)
+
+
+func shot_folk_big() -> void:
+	await _busy(Vector3(130, 0.3, 17.5))
+	eye(Vector3(127, 2.2, 13.6), Vector3(140, 2.2, 17.0), 65)
+	var f := Game.world.folk
+	var n := 0
+	for k: Vector3i in f.live:
+		var at := f.where(k)
+		if at.x > 131 and at.x < 146 and absf(at.z - 17.5) < 4 and n < 4:
+			n += 1
+			f.set_size(k, [6000, 400, 3600, 900][n - 1])
+			f.react(k, [1, 4, 5, 1][n - 1], 60.0, Vector3(129, 1.5, 15))
+	await settle(60)
+	for k: Vector3i in f.live:
+		if Game.flags.folk.has(Folk.id_of(k)): f.speak(k, "am_big" if f.live[k].h > 2.0 else "am_small")
+	await _hold()

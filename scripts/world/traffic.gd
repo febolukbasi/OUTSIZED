@@ -5,7 +5,7 @@ extends Node3D
 const LOOPS := 46
 const PER := 6
 const SPEED := 10.5
-const PEDS := 16             ## Walkers per block.
+const PEDS := 64             ## Walkers per block.
 const METRO_X := Vector2(-6, 5)
 const METRO_Z := Vector2(-6, 5)
 const RAIL_Y := 7.4
@@ -23,7 +23,6 @@ var trains: Array = []
 var rails: Array = []
 var _near: Array = []
 var _scan := 0.0
-var _bark := 0.0
 var hush := 0.0             ## Seconds during which traffic holds still (spectacles).
 var _head := false
 var _hit := {}
@@ -76,7 +75,7 @@ func _ready() -> void:
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.use_custom_data = true
 		m.mesh = _person(i % 3, 1.0 if i < 3 else 0.42)
-		m.instance_count = 220
+		m.instance_count = 340
 		m.visible_instance_count = 0
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = m
@@ -201,7 +200,7 @@ func _process(d: float) -> void:
 			n[k] += 1
 		for k: String in n:
 			(mm[k] as MultiMesh).visible_instance_count = n[k]
-		_crowd(cp, t, p)
+	Game.world.folk.walk(cp, t, p, peds)
 
 
 
@@ -290,77 +289,57 @@ func _knock(p: Player, xf: Transform3D, dm: Vector3) -> void:
 
 # --- Crowds -----------------------------------------------------------------------------
 
-const BARKS := ["Mind the crossing.", "Is that load-bearing?", "I have a two o'clock.", "Someone will be billed for this.", "Not on a Tuesday.", "Lovely shoes. Enormous.",
-	"Do you have a permit for that height?", "The council will write a letter.", "I had just swept there.", "You are blocking the light.", "They let anyone be tall these days.", "Excuse me. Down here."]
+## What never changes about a walker: [side, corner, perimeter, speed, direction, start, hash, sideways]
+var _walkers := {}
+
+
+func _walker(k: Vector3i) -> Array:
+	var w: Array = _walkers.get(k, [])
+	if not w.is_empty():
+		return w
+	var h := absi(hash(k))
+	# Every other person may be walking with the one before: same pace, one step to the side.
+	var lead := Vector3i(k.x, k.y, k.z - 1)
+	var pair := k.z % 2 == 1 and h % 5 < 2
+	var g := absi(hash(lead)) if pair else h
+	var lane := (g % 5) * 0.55
+	var side := 84.0 - lane - (1.3 if pair else 0.0)
+	var per := side * 4.0
+	var i := k.z - 1 if pair else k.z
+	w = [side, 57.0 - side * 0.5, per, 1.15 + (g % 7) * 0.09, (g / 7) % 2 == 0, float(i) / PEDS + (g % 100) * 0.0001, h, (g / 11) % 9 == 0]
+	if _walkers.size() > 4000:
+		_walkers.clear()
+	_walkers[k] = w
+	return w
 
 
 func ped_state(c: Vector2i, i: int, t: float) -> Array:
-	var h := absi(hash(Vector3i(c.x, c.y, i)))
-	var side := 84.0 - (h % 5) * 0.55
-	var o := 57.0 - side * 0.5
-	var per := side * 4.0
-	var sp := 1.15 + (h % 7) * 0.09
-	var cw := (h / 7) % 2 == 0
-	var stop := (h / 11) % 9 == 0
-	var s := fposmod((0.0 if stop else t * sp) + per * i / PEDS + (h % 100) * 0.05, per)
-	if not cw:
+	var w := _walker(Vector3i(c.x, c.y, i))
+	var side: float = w[0]
+	var per: float = w[2]
+	# Distance is a share of the way round, so two people walking together stay together at the corners.
+	var s := fposmod((0.0 if w[7] else t * w[3] / 336.0) + w[5], 1.0) * per
+	if not w[4]:
 		s = per - s
-	var a := _rect(s, side, side)
-	var b := _rect(fposmod(s + (0.4 if cw else -0.4), per), side, side)
-	var dir := (b - a).normalized()
-	return [Vector3(c.x * 100.0 + o + a.x, CityGen.KERB, c.y * 100.0 + o + a.y), atan2(-dir.x, -dir.y), 0.0 if stop else sp / 1.3, h]
-
-
-func _crowd(cp: Vector3, t: float, p: Player) -> void:
-	var c0 := CityGen.chunk_of(cp)
-	var n := [0, 0, 0, 0, 0, 0]
-	var close: float = 16.0 * [0.6, 1.0, 1.5, 2.5][Settings.q()]
-	var far: float = (110.0 + p.h() * 6.0) * [0.6, 0.85, 1.0, 1.4][Settings.q()]
-	var hr := Game.hour()
-	var busy := clampf(1.0 - absf(hr - 14.5) / 11.0, 0.12, 1.0) * (0.5 if Game.world.sky.rainy > 0.4 else 1.0)
-	if Game.world.flood > 0.2 or p.zone != "":
-		busy = 0.0
-	for x in range(-1, 2):
-		for z in range(-1, 2):
-			var c := c0 + Vector2i(x, z)
-			if not CityGen.in_city(c) or CityGen.is_sea(c):
-				continue
-			for i in int(PEDS * busy):
-				var s := ped_state(c, i, t)
-				var g: int = s[3] % 3
-				var pos: Vector3 = s[0]
-				var away_ := pos.distance_to(_eye)
-				if away_ > far or not _seen(pos, 3.0):
-					continue
-				if away_ > close:
-					g += 3
-				if n[g] >= 220:
-					continue
-				var hop := 0.0
-				if p.sc() > 3.0:
-					var dd := pos.distance_to(p.global_position)
-					# People step briskly out from under giants, without making a fuss.
-					if dd < p.h() * 0.7:
-						var away := (pos - p.global_position) * Vector3(1, 0, 1)
-						pos += away.normalized() * (p.h() * 0.7 - dd)
-						hop = absf(sin(t * 9.0 + i)) * 0.25
-				var b := Basis(Vector3.UP, s[1]).scaled(Vector3.ONE * (0.92 + (s[3] % 13) * 0.012))
-				peds[g].set_instance_transform(n[g], Transform3D(b, pos + Vector3.UP * hop))
-				var col := Color.from_hsv((s[3] % 97) / 97.0, 0.5, 0.45 + (s[3] % 31) * 0.01)
-				col.a = maxf(s[2], 0.02)
-				peds[g].set_instance_custom_data(n[g], col)
-				n[g] += 1
-	for g in 6:
-		peds[g].visible_instance_count = n[g]
-	_bark -= get_process_delta_time()
-	if _bark <= 0.0 and busy > 0.0 and p.zone == "":
-		_bark = randf_range(9.0, 22.0)
-		if absf(log(p.sc())) > 1.0 or randf() < 0.35:
-			for i in PEDS:
-				var s := ped_state(c0, i, t)
-				if (s[0] as Vector3).distance_to(p.global_position) < 7.0 + p.h() * 2.0:
-					Events.caption.emit("Passer-by", BARKS.pick_random())
-					break
+	var x := 0.0
+	var z := 0.0
+	var yaw := 0.0
+	if s < side:
+		x = s
+		yaw = -PI / 2
+	elif s < side * 2.0:
+		x = side
+		z = s - side
+		yaw = PI
+	elif s < side * 3.0:
+		x = side * 3.0 - s
+		z = side
+		yaw = PI / 2
+	else:
+		z = per - s
+	if not w[4]:
+		yaw += PI
+	return [Vector3(c.x * 100.0 + w[1] + x, CityGen.KERB, c.y * 100.0 + w[1] + z), yaw, 0.0 if w[7] else w[3] / 1.3, w[6]]
 
 
 # --- Metro (elevated, because the tunnelling budget was shrunk) ---------------------------------
