@@ -319,6 +319,20 @@ func hide_dormant(id: int) -> void:
 		(info.vis[id] as Node3D).visible = false
 
 
+## Undo hide_dormant for something that never really left (a startled pigeon coming home).
+func show_dormant(id: int) -> void:
+	var info: Variant = loaded.get(CityGen.id_chunk(id))
+	if info == null or Game.world.props.over.has(id):
+		return
+	for i: int in info.shape.get(id, []):
+		PhysicsServer3D.body_set_shape_disabled(info.body.get_rid(), i, false)
+	if info.mm.has(id):
+		var a: Array = info.mm[id]
+		var xf: Transform3D = Game.world.props.spec(id).xf
+		xf.origin -= Vector3(CityGen.id_chunk(id).x, 0, CityGen.id_chunk(id).y) * CityGen.CHUNK
+		(a[0] as MultiMesh).set_instance_transform(a[1], xf.scaled_local(Vector3.ONE * PropDefs.scale_of(Game.world.props.spec(id))))
+
+
 ## Prop id under a raycast hit on a chunk body.
 func id_from_shape(body: Object, shape: int) -> int:
 	if not body.has_meta("chunk"):

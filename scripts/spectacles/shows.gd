@@ -8,13 +8,20 @@ const ALL := {
 	"toys": ["RED LIGHT, GREEN LIGHT", "They are very big and very strict"],
 	"suitcase": ["THE BIG STEAL", "A neighbourhood has been packed"],
 	"storm": ["SIZE STORM", "Scattered enlargements, some shrinking"],
+	"hide": ["HIDE AND SEEK", "One very large, the rest very small"],
+	"race": ["SOFA RACE", "Two laps. Mind the buses"],
+	"joust": ["PIGEON JOUST", "Hold on to your doughnuts"],
+	"bowl": ["CAR BOWLING", "Three small cars, ten nervous pins"],
 }
+const SPECTACLES := ["cat", "flood", "toys", "suitcase", "storm"]
+const GAMES := ["hide", "race", "joust", "bowl"]
 const EVERY := 420.0          ## Seconds between spectacles when nobody starts one.
 
 var cur: Show
 var wait := EVERY
 var _last := ""
 var _send := 0.0
+var _inviting := false
 
 
 static func make(k: String) -> Show:
@@ -23,6 +30,10 @@ static func make(k: String) -> Show:
 		"flood": return ShowFlood.new()
 		"toys": return ShowToys.new()
 		"suitcase": return ShowSuitcase.new()
+		"hide": return GameHide.new()
+		"race": return GameRace.new()
+		"joust": return GameJoust.new()
+		"bowl": return GameBowl.new()
 	return ShowStorm.new()
 
 
@@ -32,11 +43,11 @@ func _ready() -> void:
 
 
 ## Host.
-func start(k: String) -> bool:
+func start(k: String, who: Array = []) -> bool:
 	if cur or not Net.is_host() or Game.world.opening:
 		return false
 	_last = k
-	_start.rpc(k, Game.time, {})
+	_start.rpc(k, Game.time, {"in": who} if k in GAMES else {})
 	cur.host_begin()
 	_data.rpc(cur.data)
 	Events.emit_event("show_start", {"peer": 0, "show": k, "pos": cur.target if cur.target != Vector3.INF else Vector3.ZERO})
@@ -66,6 +77,45 @@ func push() -> void:
 	_data.rpc(cur.data)
 
 
+## Anyone may start a spectacle, or a minigame. Friends are asked before they are put in one.
+@rpc("any_peer", "call_local", "reliable")
+func req_start(k: String) -> void:
+	var p := Game.world.players._me()
+	if p == null or not ALL.has(k):
+		return
+	if cur or _inviting:
+		p.host_tell("One thing at a time. Something is already going on.")
+		return
+	if k in SPECTACLES:
+		start(k)
+		return
+	if Zones.at(p.global_position) != "":
+		p.host_tell("Come outside first.")
+		return
+	var who := [p.peer]
+	var others := Game.world.players.all().filter(func(q: Player) -> bool: return q != p and Zones.at(q.global_position) == "" and q.passenger_of == 0)
+	if not others.is_empty():
+		_inviting = true
+		for q: Player in others:
+			Game.world.players._ask(p, q, "%s wants to play %s. You will be moved and resized for the game, then put back." % [Net.name_of(p.peer), ALL[k][0].capitalize()], func() -> void: who.append(q.peer))
+		var t := 0.0
+		while t < 12.0 and who.size() <= others.size():
+			await get_tree().create_timer(0.25).timeout
+			t += 0.25
+		_inviting = false
+	start(k, who)
+
+
+## Host: keep the best result for a game.
+func record(title: String, value: float, text: String, low: bool, p: Player) -> void:
+	var r: Dictionary = Game.flags.get("records", {})
+	if r.has(title) and (value >= r[title].v if low else value <= r[title].v):
+		return
+	r[title] = {"v": value, "text": text, "who": Net.name_of(p.peer)}
+	Game.world.set_flag("records", r)
+	Events.emit_event("record", {"peer": p.peer, "title": title, "text": text, "pos": p.global_position})
+
+
 ## Host.
 func finish(won: bool, how := "") -> void:
 	if cur == null or not Net.is_host():
@@ -75,7 +125,7 @@ func finish(won: bool, how := "") -> void:
 	cur.host_end(won)
 	var k := cur.key
 	if won:
-		for p: Player in Game.world.players.all():
+		for p: Player in (cur as Minigame).team() if cur is Minigame else Game.world.players.all():
 			p.coins += 40
 			p.host_sync()
 	_finish.rpc(won, how)
@@ -114,7 +164,7 @@ func _physics_process(d: float) -> void:
 		if Net.is_host() and not Settings.transient and not Game.flags.get("opened", {}).is_empty():
 			wait -= d
 			if wait <= 0.0:
-				var pick := ALL.keys().filter(func(k: String) -> bool: return k != _last)
+				var pick := SPECTACLES.filter(func(k: String) -> bool: return k != _last)
 				start(pick.pick_random())
 		return
 	cur.tick(d)

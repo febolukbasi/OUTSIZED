@@ -1,0 +1,150 @@
+extends Node
+## Minigames alone, bus surfing, movement never covered before, map, photo mode and replay.
+var r: Node
+var w: World
+var p: Player
+
+
+func run() -> void:
+	Net.solo()
+	r.check(await r.ready_world(), "world loads")
+	w = Game.world
+	p = Game.me()
+	await r.frames(20)
+	await call(Game.args.part)
+	r.check(w.props.audit() == 0, "ledger (%d)" % w.props.audit())
+
+
+func hide() -> void:
+	w.shows.req_start.rpc_id(1, "hide")
+	await r.frames(5)
+	var g := w.shows.cur as GameHide
+	r.check(g != null and p.size_mm == 9000, "seeker is a giant")
+	r.check(w.props.audit() == 0, "ledger during (%d)" % w.props.audit())
+	await r.secs(1.0)
+	for i in 7:
+		if g.toys.is_empty(): break
+		p.teleport(w.props.pos_of(g.toys.keys()[0]) + Vector3(0.5, 0.5, 0))
+		await r.frames(4)
+	await r.frames(5)
+	r.check(w.shows.cur == null and p.size_mm == 1800, "all found, size returned (%d)" % p.size_mm)
+	r.check(Game.flags.records.has("Hide and seek") and p.coins == 40, "record and coins")
+
+
+func race() -> void:
+	w.shows.req_start.rpc_id(1, "race")
+	await r.frames(5)
+	r.check(p.mode == Player.M.DRIVE, "on a sofa")
+	r.press("fwd")
+	var z := p.global_position.z
+	r.check(await r.until(func() -> bool: return w.shows.cur.data.at.get(1, 0) >= 1, 15.0), "first gate under own power (from %.0f to %.0f)" % [z, p.global_position.z])
+	r.press("fwd", false)
+	for i in 30:
+		if w.shows.cur == null: break
+		p.teleport(GameRace.GATES[w.shows.cur.data.at.get(1, 0) % 6] + Vector3.UP)
+		await r.frames(4)
+	r.check(w.shows.cur == null and p.ride_id == 0, "race finishes and the sofa is returned")
+
+
+func joust() -> void:
+	w.shows.req_start.rpc_id(1, "joust")
+	await r.frames(5)
+	var g := w.shows.cur as GameJoust
+	r.check(p.mode == Player.M.DRIVE and g.rings.size() == 5, "mounted, five doughnuts up")
+	r.press("jump")
+	r.press("fwd")
+	await r.secs(2.5)
+	r.check(p.global_position.y > 4.0, "pigeon carries an adult (%.1f)" % p.global_position.y)
+	r.press("jump", false)
+	r.press("fwd", false)
+	for i in 12:
+		if w.shows.cur == null: break
+		p.teleport(w.props.pos_of(g.rings[0]) - Vector3.UP * 0.8)
+		await r.frames(4)
+	r.check(w.shows.cur == null, "ten doughnuts win")
+
+
+func bowl() -> void:
+	w.shows.req_start.rpc_id(1, "bowl")
+	await r.secs(3.0)
+	var g := w.shows.cur as GameBowl
+	r.check(g.data.down == 0, "pins stand (%d down)" % g.data.down)
+	var cars := g._made.filter(func(i: int) -> bool: return w.props.spec(i).kind == "car")
+	for c: int in cars:
+		w.players.req_carry.rpc_id(1, c)
+		await r.frames(3)
+		r.check(p.carry_id == c or w.props.spec(c).holder == 1, "picked up a car")
+		p.teleport(Vector3(37.5, 0.2, 46))
+		await r.frames(3)
+		w.players.req_release.rpc_id(1, c, p.global_position + Vector3(0, 1.0, -1.6), 0.0, Vector3(0, 2.0, -15))
+		await r.secs(2.5)
+	r.check(g.data.down >= 3, "thrown cars knock down %d pins" % g.data.down)
+	g.t0 -= 80.0
+	await r.frames(5)
+	r.check(w.shows.cur == null, "game ends")
+
+
+func moves() -> void:
+	# Grapple up a wall, slide, surf a bus, photo mode, replay, map.
+	await r.go(Vector3(36, 0.4, 24))
+	p.yaw = 0.0
+	p.pitch = 0.5
+	p.cap_mm = 40000
+	await r.frames(5)
+	r.press("grapple")
+	await r.secs(1.2)
+	r.check(p.global_position.y > 3.0 or p.global_position.z < 14.0, "grapple pulls (%.1f, %.1f)" % [p.global_position.y, p.global_position.z])
+	r.press("grapple", false)
+	await r.go(Vector3(40, 0.4, 66))
+	p.pitch = 0.0
+	r.press("fwd")
+	r.press("sprint")
+	await r.secs(0.8)
+	r.press("crouch")
+	await r.frames(4)
+	r.check(p.mode == Player.M.SLIDE, "sprint into a slide")
+	r.press("fwd", false)
+	r.press("sprint", false)
+	r.press("crouch", false)
+	await r.secs(1.0)
+	# Bus.
+	var best := 0
+	for i in w.traffic.LOOPS * w.traffic.PER:
+		if w.traffic.kind_of(i) == "bus":
+			best = i
+			break
+	var xf := w.traffic.car_xf(best, w.traffic.clock())
+	p.teleport(xf.origin + Vector3.UP * 3.6)
+	await r.frames(2)
+	for i in 40:
+		xf = w.traffic.car_xf(best, w.traffic.clock())
+		if i < 30: p.global_position = xf.origin + Vector3.UP * 3.3
+		await r.frames(1)
+	await r.secs(3.0)
+	xf = w.traffic.car_xf(best, w.traffic.clock())
+	r.check(p.global_position.distance_to(xf.origin) < 9.0 and p.global_position.y > 2.0, "surfing a bus for 3 s (%.1f m away, y %.1f)" % [p.global_position.distance_to(xf.origin), p.global_position.y])
+	# Metro.
+	var tools: CamTools = null
+	for c in w.get_children():
+		if c is CamTools: tools = c
+	await r.go(Vector3(50, 0.4, 66))
+	await r.secs(3.0)
+	r.check(tools.frames.size() > 40, "replay remembers (%d frames)" % tools.frames.size())
+	tools.play()
+	r.check(tools.playing >= 0.0 and tools.cam.current and p.frozen, "replay plays")
+	await r.until(func() -> bool: return tools.playing < 0.0, 25.0)
+	r.check(tools.playing < 0.0 and p.cam.cam.current and not p.frozen and p.visible, "and hands control back")
+	tools._photo(true)
+	r.check(p.cam.photo and w.hud.hidden, "photo mode hides the interface")
+	tools._photo(false)
+	for t: String in ["map", "journal", "bag"]:
+		w.bag.open(t)
+		await r.frames(2)
+		r.check(w.bag.visible, t + " opens")
+	w.bag.close()
+	r.check(not p.frozen, "control back after menus")
+	# Startled pigeons come home.
+	var pg: int = r.find("pigeon")
+	w.city.hide_dormant(pg)
+	w.city.show_dormant(pg)
+	r.check(w.props.wake(pg).kind == "pigeon", "pigeon still a pigeon")

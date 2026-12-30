@@ -5,6 +5,7 @@ extends CanvasLayer
 var panel: PanelContainer
 var body: HBoxContainer
 var tab := "bag"
+var waypoint := Vector3.INF
 
 
 func _ready() -> void:
@@ -73,6 +74,7 @@ func refresh() -> void:
 	for c in body.get_children():
 		c.queue_free()
 	if tab == "bag": _bag()
+	elif tab == "map": _map()
 	else: _journal()
 
 
@@ -116,6 +118,26 @@ func _bag() -> void:
 		_text(m, "      %s.  %s" % [Gadgets.DATA[g][1], " + ".join(parts)], 14, Color(Hud.INK, 0.6))
 
 
+func _map() -> void:
+	body.add_child(MapView.new())
+	var v := _col("Things to do", 0.55)
+	_text(v, "Click the map for a waypoint, right click to clear it. ! marks people with something to say.", 14, Color(Hud.INK, 0.6))
+	var idle := Game.world.shows.cur == null
+	_text(v, "\nGames", 22, Hud.ACCENT)
+	for k: String in Shows.GAMES:
+		_button(v, Shows.ALL[k][0].capitalize(), _go.bind(k), idle)
+	_text(v, "\nTrouble", 22, Hud.ACCENT)
+	for k: String in Shows.SPECTACLES:
+		_button(v, Shows.ALL[k][0].capitalize(), _go.bind(k), idle)
+	if not idle:
+		_text(v, "Something is already going on.", 14, Color(Hud.INK, 0.6))
+
+
+func _go(k: String) -> void:
+	close()
+	Game.world.shows.req_start.rpc_id(1, k)
+
+
 func _journal() -> void:
 	var v := _col("Errands")
 	for q: String in QuestData.ALL:
@@ -152,7 +174,7 @@ func _journal() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	for t: String in ["bag", "journal"]:
+	for t: String in ["bag", "journal", "map"]:
 		if e.is_action_pressed(t):
 			if visible: close()
 			else: open(t)

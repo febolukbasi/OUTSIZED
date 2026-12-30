@@ -48,6 +48,8 @@ func _draw() -> void:
 		_text(Vector2(c.x, size.y - 140), "1 Wave   2 Dance   3 Bow   4 Point   5 Sit   6 Panic", 22, Hud.ACCENT, 1)
 	_left(p)
 	_pockets(p, sz)
+	if Game.world.bag.waypoint != Vector3.INF and p.zone == "":
+		_marker(p, Game.world.bag.waypoint)
 	_pings(p)
 	var sh := Game.world.shows.cur
 	if sh and sh.target != Vector3.INF and p.zone == "":

@@ -43,6 +43,9 @@ var frozen := false             ## Cutscenes, menus, photo mode.
 var zone := ""
 var last_door := Vector3(40, 1, 40)  ## City position to return to from an interior.
 var bounce := 0.0
+var _plat: Node3D               ## Moving thing underfoot: a bus, a tram, a cat.
+var _plat_xf := Transform3D()
+var _plat_v := Vector3.ZERO
 var bubble := 0.0               ## Seconds of floating left.
 var air_jump := false
 var bird: Critters.Pigeon
@@ -74,18 +77,15 @@ func setup(id: int) -> void:
 	collision_layer = 4
 	collision_mask = 1 | 2 | 8
 	floor_max_angle = deg_to_rad(50)
-	platform_floor_layers = 8 | 2 | 1
+	platform_floor_layers = 2 | 1
+	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
 	col = CollisionShape3D.new()
 	add_child(col)
 	body = Node3D.new()
 	add_child(body)
 	fig = Figure.new()
 	body.add_child(fig)
-	var hue: float = Net.roster.get(id, {}).get("hue", 0.1)
-	var l := Figure.look_from(id)
-	l.coat = Color.from_hsv(hue, 0.5, 0.85)
-	l.scarf = Color.from_hsv(fmod(hue + 0.45, 1.0), 0.45, 0.95)
-	fig.build(l)
+	fig.build(look_for(id))
 	fig.add_sizer()
 	label = Label3D.new()
 	label.text = Net.name_of(id)
@@ -428,6 +428,10 @@ func _simulate(d: float) -> void:
 		if Engine.get_physics_frames() % 6 == 0:
 			Game.world.fx.burst("dust", global_position, h() * 0.35)
 			Sfx.play("engine", global_position, -8, 1.6 / maxf(rt, 0.5), h() * 6)
+	if mode in [M.WALK, M.SLIDE, M.GLIDE]:
+		_carry_along(d)
+	else:
+		_plat = null
 	match mode:
 		M.SWIM: _swim(d, wish, wy, k)
 		M.CLIMB: _climb(d, st, k, rt)
@@ -437,6 +441,7 @@ func _simulate(d: float) -> void:
 	var fall := velocity.y
 	move_and_slide()
 	_bouncy(fall)
+	_find_platform()
 	_push(d)
 
 
@@ -489,6 +494,9 @@ func _ground(d: float, wish: Vector3, st: Vector2, s: float, k: float, rt: float
 			_try_climb(st, rt)
 	velocity.x = hv.x
 	velocity.z = hv.z
+	if not on and _plat != null:
+		velocity += _plat_v
+		_plat = null
 	if _jumpbuf > 0.0 and _coyote > 0.0:
 		_jumpbuf = 0.0
 		_coyote = 0.0
@@ -711,6 +719,8 @@ func _drive(d: float, st: Vector2, wy: float) -> void:
 	var vy := velocity.y
 	if o.fly:
 		var lift := clampf(absf(fwd_v) / (0.55 * o.speed * k), 0.0, 1.0)
+		if o.get("hover", false) and (act("jump") or not on):
+			lift = maxf(lift, 1.0 if act("jump") else 0.7)
 		var climb := (1.0 if act("jump") else 0.0) - (1.0 if act("crouch") else 0.0)
 		vy = lerpf(vy, (climb * 9.0 - 1.0) * k * lift - 14.0 * k * (1.0 - lift), 1.0 - exp(-2.5 * d)) if not on or climb > 0 else vy - G * d
 		vy += Game.world.updraft(global_position) * k * d * 2.0
@@ -936,3 +946,48 @@ func _bubble_vis(d: float) -> void:
 		_bub.visible = bubble > 0.0
 		_bub.scale = Vector3.ONE * shown_h * 1.3
 		_bub.position = Vector3.UP * shown_h * 0.5
+
+
+static func look_for(id: int) -> Dictionary:
+	var hue: float = Net.roster.get(id, {}).get("hue", 0.1)
+	var l := Figure.look_from(id)
+	l.coat = Color.from_hsv(hue, 0.5, 0.85)
+	l.scarf = Color.from_hsv(fmod(hue + 0.45, 1.0), 0.45, 0.95)
+	return l
+
+
+## Buses, trams, cats and lifts carry whoever stands on them, round corners too.
+func _carry_along(d: float) -> void:
+	if _plat and is_instance_valid(_plat):
+		var now := _plat.global_transform
+		var to := now * (_plat_xf.affine_inverse() * global_position)
+		var step := to - global_position
+		if step.length() < maxf(3.0, h()):
+			global_position = to
+			_plat_v = step / d
+			var turn := wrapf(now.basis.get_euler().y - _plat_xf.basis.get_euler().y, -PI, PI)
+			if absf(turn) < 0.3:
+				yaw += turn
+		else:
+			_plat = null
+	else:
+		_plat = null
+
+
+func _find_platform() -> void:
+	if not is_on_floor():
+		return
+	var found: Node3D = null
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > 0.6 and c.get_collider() is AnimatableBody3D:
+			found = c.get_collider()
+	if found == null:
+		var q := KinematicCollision3D.new()
+		if test_move(global_transform, Vector3.DOWN * 0.15 * h(), q) and q.get_collider() is AnimatableBody3D:
+			found = q.get_collider()
+	_plat = found
+	if found:
+		_plat_xf = found.global_transform
+	else:
+		_plat_v = Vector3.ZERO

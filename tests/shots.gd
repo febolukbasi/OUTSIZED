@@ -289,3 +289,33 @@ func shot_storm() -> void:
 	await settle(8)
 	s.bolt(Vector3(57, 25, 84))
 	eye(Vector3(35, 6, 40), Vector3(57, 14, 84), 75)
+
+
+func shot_map() -> void:
+	Game.time += 10.0
+	hour(12.0)
+	Game.world.bag.open("map")
+	await settle(4)
+
+
+func shot_game() -> void:
+	hour(15.0)
+	weather("clear")
+	Game.world.shows.start("race", [1])
+	await settle(30)
+	Game.me().set_physics_process(false)
+	var g := Game.me().global_position
+	eye(g + Vector3(5, 3.2, -7), g + Vector3(0, 1.0, 6), 65)
+
+
+func shot_replay() -> void:
+	hour(15.0)
+	weather("clear")
+	await settle(40)
+	for c in Game.world.get_children():
+		if c is CamTools:
+			for i in 60: c.frames.append(c.frames[-1])
+			c.play()
+			Game.world.hud.hidden = true
+			await settle(2)
+			return

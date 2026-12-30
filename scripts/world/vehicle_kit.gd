@@ -7,7 +7,7 @@ const PARTS := {
 	"legs": "Legs: walks over nearly anything",
 }
 const NATURAL := {"car": "wheels", "taxi": "wheels", "van": "wheels", "bus": "wheels", "duck": "boat", "bigduck": "boat",
-	"bathtub": "boat", "vacuum": "vacuum", "paperplane": "plane", "pigeon": "plane"}
+	"bathtub": "boat", "vacuum": "vacuum", "paperplane": "plane", "pigeon": "bird"}
 
 
 static func rideable(sp: Dictionary) -> bool:
@@ -34,6 +34,8 @@ static func stats(sp: Dictionary) -> Dictionary:
 		o.fly = true
 		o.speed = maxf(o.speed, 20.0)
 		o.accel = maxf(o.accel, 10.0)
+	if nat == "bird":
+		o.merge({"fly": true, "hover": true, "speed": 9.0, "accel": 9.0, "turn": 2.6}, true)
 	if o.legs:
 		o.speed = maxf(o.speed, 11.0)
 		o.hop = 9.0

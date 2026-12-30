@@ -303,13 +303,21 @@ func req_ride(id: int) -> void:
 	var at := Game.world.props.pos_of(id)
 	if not _within(p, at, 0.6 + sp.size / 1000.0 / p.reach()) or not VehicleKit.can_ride(p, sp):
 		return
-	Game.world.props.wake(id)
+	mount(p, id)
+	Events.emit_event("ride", {"peer": p.peer, "id": id, "kind": sp.kind, "title": PropDefs.title(sp), "pos": at, "mods": sp.get("mods", [])})
+
+
+## Host: put a player in the driving seat.
+func mount(p: Player, id: int) -> void:
+	var sp := Game.world.props.wake(id)
+	var at := Game.world.props.pos_of(id)
+	if p.ride_id:
+		dismount(p)
 	var n := Game.world.props.node(id)
 	var xf: Transform3D = n.global_transform if n else sp.xf
 	Game.world.props.take(id, p.peer, Props.RIDE)
 	var facing := -xf.basis.z
 	_mount.rpc(p.peer, id, xf.origin - Vector3.UP * sp.dims.y * 0.5 * PropDefs.scale_of(sp) * Zones.mag(at) + Vector3.UP * 0.03, atan2(-facing.x, -facing.z))
-	Events.emit_event("ride", {"peer": p.peer, "id": id, "kind": sp.kind, "title": PropDefs.title(sp), "pos": at, "mods": sp.get("mods", [])})
 
 
 @rpc("authority", "call_local", "reliable")

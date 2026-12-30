@@ -204,14 +204,8 @@ func _keys() -> void:
 			Events.say("Tethered: %s. Give to something else to pull size straight across." % PropDefs.title(aim.sp))
 		else:
 			tether = 0
-	if Input.is_action_just_pressed("grapple") and player.mode != Player.M.DRIVE and aim.hit:
-		var far: float = player.eye().distance_to(aim.pos)
-		if far < 55.0 * pow(player.sc(), 0.6) * player.gadget_mul("grapple"):
-			if aim.type == "prop" and aim.sp.size < player.size_mm * 0.7:
-				pl.req_yank.rpc_id(1, aim.id)
-			else:
-				player.grapple = aim.pos
-			Sfx.play("grapple", player.global_position, -4, 1.0 / sqrt(sqrt(player.sc())), player.h() * 8)
+	if Input.is_action_just_pressed("grapple") and player.mode != Player.M.DRIVE:
+		_grapple()
 	if Input.is_action_just_pressed("pocket"):
 		if aim.type == "player":
 			pl.req_pocket_friend.rpc_id(1, aim.id)
@@ -272,3 +266,20 @@ func hint() -> String:
 			if Players.pocketable(player, aim.sp): a.append("[F] Pocket")
 			return "   ".join(a)
 	return ""
+
+
+## The hook reaches much further than the Sizer, so it looks for its own target.
+func _grapple() -> void:
+	var far := 55.0 * pow(player.sc(), 0.6) * player.gadget_mul("grapple")
+	if aim.type == "prop" and aim.sp.size < player.size_mm * 0.7:
+		Game.world.players.req_yank.rpc_id(1, aim.id)
+	else:
+		var from := player.cam.cam.global_position
+		var to := from - player.cam.cam.global_basis.z * (far + player.cam.dist)
+		var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 2 | 8, [player.get_rid()])
+		var h := player.get_world_3d().direct_space_state.intersect_ray(q)
+		if h.is_empty():
+			Sfx.click("deny", -14)
+			return
+		player.grapple = h.position
+	Sfx.play("grapple", player.global_position, -4, 1.0 / sqrt(sqrt(player.sc())), player.h() * 8)

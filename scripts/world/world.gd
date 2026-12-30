@@ -49,6 +49,8 @@ func _ready() -> void:
 	shows = Shows.new()
 	shows.name = "Shows"
 	add_child(shows)
+	add_child(CamTools.new())
+	add_child(StreetLife.new())
 	bag = Bag.new()
 	add_child(bag)
 	gadgets = Gadgets.new()
