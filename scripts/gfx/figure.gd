@@ -59,7 +59,12 @@ func build(l: Dictionary) -> Figure:
 	head.scale = Vector3.ONE * 1.3
 	var hc: Color = l.hair
 	k.at(Vector3(0, 0.02, 0.0), Vector3.ZERO, Vector3.ONE * 1.0)
-	match int(l.hat):
+	var wear: Dictionary = l.get("wear", {})
+	Hats.face(k.home(), wear.get("face", ""))
+	if wear.get("hat", "") != "":
+		Hats.hat(k, wear.hat)
+		k.ball(Vector3(0, 0.2, 0.07), Vector3(0.2, 0.17, 0.15), hc, cm, 14)
+	else: match int(l.hat):
 		0: k.ball(Vector3(0, 0.27, 0.03), Vector3(0.17, 0.1, 0.165), hc, cm, 14)
 		1: k.cyl(Vector3(0, 0.3, 0), 0.27, 0.03, coat * 0.75, cm, 18).cyl(Vector3(0, 0.39, 0), 0.16, 0.17, coat * 0.75, cm, 18, 0.14)
 		2: k.ball(Vector3(0, 0.26, 0.01), Vector3(0.185, 0.11, 0.185), l.scarf, cm, 14).box(Vector3(0, 0.26, -0.2), Vector3(0.22, 0.02, 0.15), l.scarf, cm, 0.008)

@@ -165,12 +165,12 @@ func _process(d: float) -> void:
 	var a := (hr - 6.0) / 13.5 * PI if hr >= 6.0 and hr < 19.5 else PI + fposmod(hr - 19.5, 24.0) / 10.5 * PI
 	var dir := Vector3(cos(a) * 0.86, sin(a), cos(a) * 0.35 - 0.28).normalized()
 	var day := smoothstep(-0.08, 0.22, dir.y)
-	var dusk := exp(-pow(dir.y * 5.0 - 0.25, 2.0))
+	var dusk := exp(-pow(dir.y * 3.4 - 0.4, 2.0))
 	RenderingServer.global_shader_parameter_set("g_night", 1.0 - smoothstep(-0.02, 0.24, dir.y))
 	RenderingServer.global_shader_parameter_set("g_wet", wet)
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT)
 	sun.light_energy = maxf(0.0, 1.15 * smoothstep(-0.03, 0.14, dir.y)) * (1.0 - 0.8 * stormy) + flash * 3.0 * Settings.f("flashes")
-	sun.light_color = Color(1, 0.95, 0.88).lerp(Color(1.0, 0.8, 0.6), clampf(dusk * 1.15, 0, 1)).lerp(Color(0.8, 0.88, 1), clampf(flash, 0, 1))
+	sun.light_color = Color(1, 0.95, 0.88).lerp(Color(1.0, 0.8, 0.6), clampf(dusk * 1.1, 0, 1)).lerp(Color(0.8, 0.88, 1), clampf(flash, 0, 1))
 	sun.visible = sun.light_energy > 0.01
 	moon.look_at_from_position(Vector3.ZERO, Vector3(dir.x, -maxf(-dir.y, 0.25), dir.z))
 	moon.light_energy = 0.4 * (1.0 - day) * (1.0 - stormy * 0.6)

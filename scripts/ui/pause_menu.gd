@@ -3,51 +3,63 @@ extends CanvasLayer
 ## Esc menu. The world keeps running, because friends may be in it.
 
 var panel: PanelContainer
+var veil: ColorRect
 var code_l: Label
+var tip: Label
+
+const THOUGHTS := ["The city carries on without you. It is very good at that.", "Somewhere, a pigeon has noticed you stopped.", "Size is still being conserved.", "Take your time. The bus is late anyway.",
+	"Nothing here can be permanently lost. Several people have tried.", "Stretch. You are as tall as you feel, legally speaking."]
 
 
 func _ready() -> void:
 	layer = 5
-	panel = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Hud.panel(0.93))
+	veil = Ui.veil(0.4)
+	add_child(veil)
+	panel = Ui.card()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	v.custom_minimum_size.x = 420
+	var v := Ui.col(12)
+	v.custom_minimum_size.x = 460
 	panel.add_child(v)
-	var t := Hud.label(40)
-	t.text = "Paused, sort of"
+	var t := Ui.title("Paused, sort of", 42)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	code_l = Hud.label(24, Hud.ACCENT)
-	v.add_child(code_l)
-	_b(v, "Resume", close)
-	_b(v, "Copy room code", func() -> void:
+	tip = Ui.text("", 18, Ui.SOFT, true)
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(tip)
+	var n := Ui.card("Note")
+	code_l = Ui.text("", 24, Ui.TEAL)
+	code_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.add_child(code_l)
+	v.add_child(n)
+	v.add_child(Ui.button("Keep playing", close, "Primary"))
+	v.add_child(Ui.button("Copy room code", func() -> void:
 		DisplayServer.clipboard_set(Net.code)
-		Events.say("Room code copied." if Net.code != "" else "You are playing alone, so there is no room code."))
-	_b(v, "Settings", func() -> void: add_child(SettingsPanel.new()))
-	_b(v, "Save and leave", func() -> void:
+		Events.say("Room code copied." if Net.code != "" else "You are playing alone, so there is no room code.")))
+	v.add_child(Ui.button("Controls", func() -> void:
+		close()
+		Game.world.hud.help_on = true))
+	v.add_child(Ui.button("Settings", func() -> void: add_child(SettingsPanel.new())))
+	v.add_child(Ui.button("I am stuck", func() -> void:
+		close()
+		Game.world.interiors.req_unstick.rpc_id(1)))
+	v.add_child(Ui.button("Save and leave", func() -> void:
 		Game.world.save()
-		Net.end())
+		Net.end(), "Quiet"))
 	visible = false
-
-
-func _b(v: Control, t: String, cb: Callable) -> void:
-	var b := Button.new()
-	b.text = t
-	b.custom_minimum_size.y = 44
-	b.pressed.connect(cb)
-	v.add_child(b)
 
 
 func open() -> void:
 	visible = true
-	code_l.text = "Room code:  %s" % Net.code if Net.code != "" else "Playing alone"
+	tip.text = THOUGHTS.pick_random()
+	code_l.text = "Room code   %s" % Net.code if Net.code != "" else "Playing alone"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if Game.me():
 		Game.me().frozen = true
+	Sfx.click("pop", -10)
+	Ui.pop_in(panel)
 
 
 func close() -> void:

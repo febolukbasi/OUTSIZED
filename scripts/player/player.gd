@@ -59,6 +59,7 @@ var net_pos := Vector3.ZERO
 var net_vel := Vector3.ZERO
 var net_yaw := 0.0
 var _send := 0.0
+var _dressed := ""
 var _grow := -1.0
 var _grow_from := 1.8
 var _coyote := 0.0
@@ -86,6 +87,8 @@ func setup(id: int) -> void:
 	fig = Figure.new()
 	body.add_child(fig)
 	fig.build(look_for(id))
+	_dressed = str(look_for(id))
+	Net.roster_changed.connect(redress)
 	fig.add_sizer()
 	label = Label3D.new()
 	label.text = Net.name_of(id)
@@ -960,7 +963,35 @@ static func look_for(id: int) -> Dictionary:
 	var l := Figure.look_from(id)
 	l.coat = Color.from_hsv(hue, 0.5, 0.85)
 	l.scarf = Color.from_hsv(fmod(hue + 0.45, 1.0), 0.45, 0.95)
+	var w: Dictionary = Net.roster.get(id, {}).get("wear", {})
+	return dressed(l, w)
+
+
+## Wardrobe choices over the default look. skin, trousers and belly are 0..1 dials.
+static func dressed(l: Dictionary, w: Dictionary) -> Dictionary:
+	l.wear = w
+	if w.has("skin"): l.skin = Color.from_hsv(lerpf(0.05, 0.085, w.skin), lerpf(0.62, 0.36, w.skin), lerpf(0.36, 0.97, w.skin))
+	if w.has("legs"): l.trousers = Color.from_hsv(w.legs, 0.4, 0.55)
+	if w.has("belly"): l.belly = lerpf(0.85, 1.5, w.belly)
+	if w.has("hair"): l.hair = Color.from_hsv(w.hair, 0.55, 0.7)
 	return l
+
+
+## New clothes: rebuild the figure in place.
+func redress() -> void:
+	var now := str(look_for(peer))
+	if now == _dressed:
+		return
+	_dressed = now
+	var old := fig
+	fig = Figure.new()
+	body.add_child(fig)
+	fig.build(look_for(peer))
+	fig.add_sizer()
+	for c in old.get_children():   # Keep whatever is being carried.
+		if c.has_meta("carried"):
+			c.reparent(fig, false)
+	old.queue_free()
 
 
 ## Buses, trams, cats and lifts carry whoever stands on them, round corners too.

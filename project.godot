@@ -40,6 +40,10 @@ window/stretch/aspect="expand"
 common/physics_interpolation=false
 common/max_physics_steps_per_frame=4
 
+[gui]
+
+theme/custom="res://assets/ui_theme.tres"
+
 [rendering]
 renderer/rendering_method="forward_plus"
 occlusion_culling/use_occlusion_culling=true

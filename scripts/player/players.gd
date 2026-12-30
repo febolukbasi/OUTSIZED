@@ -478,7 +478,7 @@ func _ping(who: int, at: Vector3, what: String) -> void:
 @rpc("any_peer", "call_local", "reliable")
 func req_emote(e: String) -> void:
 	var p := _me()
-	if p and e in ["wave", "dance", "bow", "point", "sit", "panic"]:
+	if p and e in Hud.EMOTES:
 		_emote.rpc(p.peer, e)
 		Events.emit_event("emote", {"peer": p.peer, "emote": e, "pos": p.global_position})
 

@@ -10,6 +10,19 @@ func _ready() -> void:
 	Settings.data.quality = int(Game.args.get("quality", "1"))
 	Settings.data.vsync = false
 	Settings.apply()
+	if Game.args.shot == "menu":
+		var m := Menu.new()
+		get_parent().get_parent().add_child(m)
+		await settle(4)
+		for i in 40: m.scene._process(0.1)
+		await snap("menu", 6)
+		m._friend()
+		await snap("menu2", 3)
+		m.add_child(SettingsPanel.new())
+		await settle(8)
+		await snap("menu3", 3)
+		get_tree().quit()
+		return
 	# Nothing is drawn while the city loads or streams; loading does not depend on the GPU.
 	RenderingServer.render_loop_enabled = false
 	Net.solo()
@@ -221,6 +234,18 @@ func shot_bag() -> void:
 	Gadgets.grant(p, "shoes")
 	Game.world.bag.open("bag")
 	await settle(4)
+	RenderingServer.render_loop_enabled = true
+	await settle(90)
+	await snap("bag1")
+	Game.flags["hats"] = {"wizard": true, "cone": true, "crown": true, "city": true, "duck": true, "teapot": true}
+	Settings.data.wear = {"hat": "wizard", "face": "tache"}
+	Net.dress()
+	RenderingServer.render_loop_enabled = true
+	Game.world.bag.open("wear")
+	await settle(40)
+	await snap("wear")
+	Game.world.bag.open("journal")
+	await settle(3)
 
 
 func shot_sofa() -> void:
@@ -356,3 +381,14 @@ func _passes(t: String) -> void:
 func _count() -> void:
 	for i in 3:
 		await RenderingServer.frame_post_draw
+
+
+func shot_paper() -> void:
+	hour(8.0)
+	Game.world.bag.close()
+	await settle(4)
+	Game.world.hud.paper([["PIP PAINTS THE CLOCK TOWER ORANGE", "Ivo Lathe, who was there: \"I did not look up. I never look up.\""], ["GIANT CAT RESOLVED BY RESIDENTS", ""], ["BANK 12 CM SHORTER THAN LAST WEEK. RULER ALSO SHORTER", "Ivo Lathe, clock keeper: \"I did say.\""]])
+	Game.world.hud.title_card("Accountant's Pointy Hat", "New hat. It is in the wardrobe.")
+	Events.say("The Sizer is full.")
+	RenderingServer.render_loop_enabled = true
+	await settle(14)

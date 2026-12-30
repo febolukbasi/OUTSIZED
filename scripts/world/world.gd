@@ -17,6 +17,7 @@ var shows: Shows
 var bag: Bag
 var pause: PauseMenu
 var opening: Opening
+var collect: Collect
 var sizer: Sizer
 var started := false
 var flood := -100.0            ## Water level in the streets; spectacles raise it.
@@ -51,6 +52,9 @@ func _ready() -> void:
 	add_child(shows)
 	add_child(CamTools.new())
 	add_child(StreetLife.new())
+	collect = Collect.new()
+	collect.name = "Collect"
+	add_child(collect)
 	bag = Bag.new()
 	add_child(bag)
 	gadgets = Gadgets.new()
@@ -172,6 +176,7 @@ func carry_visuals(sp: Dictionary) -> void:
 	var k := PropDefs.scale_of(sp) / (p.size_mm / 1800.0)
 	mi.scale = Vector3.ONE * k
 	mi.position = Vector3(0, 0.95 + sp.dims.y * k * 0.3, -0.36 - minf(sp.dims.z, sp.dims.x) * k * 0.5)
+	mi.set_meta("carried", true)
 	p.fig.add_child(mi)
 	_carry[sp.id] = mi
 

@@ -208,6 +208,22 @@ func req_leave() -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
+func req_unstick() -> void:
+	var p := Game.world.players._me()
+	if p == null:
+		return
+	if p.ride_id: Game.world.players.dismount(p)
+	var z := Zones.at(p.global_position)
+	if z != "":
+		p.teleport.rpc(room(z).position + room(z).entry)
+	else:
+		# The nearest crossroads: always open sky, always solid ground.
+		var at := p.global_position
+		p.teleport.rpc(Vector3(roundf((at.x - 7.0) / 100.0) * 100.0 + 7.0, 0.5, roundf((at.z - 7.0) / 100.0) * 100.0 + 7.0).clamp(Vector3(-1093, 0.5, -1093), Vector3(1007, 0.5, 907)))
+	p.host_tell("There you go. Nobody saw.")
+
+
+@rpc("any_peer", "call_local", "reliable")
 func req_rescue() -> void:
 	var p := Game.world.players._me()
 	if p == null:

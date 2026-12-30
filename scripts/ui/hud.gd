@@ -1,9 +1,11 @@
 class_name Hud
 extends CanvasLayer
-## Minimal interface: thin type, one accent colour, nothing on screen that is not useful right now.
+## The interface over the world: rounded, friendly, and only what is useful right now.
 
-const ACCENT := Color(1.0, 0.62, 0.28)
-const INK := Color(1, 0.97, 0.92)
+const ACCENT := Ui.ORANGE
+const INK := Color("fff8ea")            ## Text straight over the world.
+const EDGE := Color(0.17, 0.12, 0.21)   ## Its outline.
+const EMOTES := ["wave", "dance", "bow", "point", "sit", "panic", "flex", "spin"]
 
 var player: Player
 var draw_c: HudDraw
@@ -16,36 +18,36 @@ var ask_cb: Callable
 var card: VBoxContainer
 var card_a: Label
 var card_b: Label
+var card_p: PanelContainer
+var cap_p: PanelContainer
 var cap: Label
-var tracker: Label
+var cap_who: Label
+var tracker: VBoxContainer
 var dialogue: Dialogue
-var news: PanelContainer
+var news: Newspaper
+var tutor: Tutor
 var pings: Array = []
+var floats: Array = []       ## Little "+42 cm" notes that rise from the jar.
 var hidden := false
-var emoting := 0.0
+var wheel := false           ## Emote wheel open.
+var wheel_pick := -1
 var stats_on := false
 var help_on := false
+var _wheel_v := Vector2.ZERO
 var _card_t := 0.0
 var _cap_t := 0.0
+var _track := ""
+var _tank := -1
 
 
 static func label(size: int, col := INK, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
-	l.add_theme_font_size_override("font_size", int(size * Settings.f("text_scale")))
+	l.add_theme_font_size_override("font_size", Ui.fs(size))
 	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.add_theme_constant_override("shadow_outline_size", 5)
+	l.add_theme_color_override("font_outline_color", Color(EDGE, 0.85))
+	l.add_theme_constant_override("outline_size", 8)
 	l.horizontal_alignment = align
 	return l
-
-
-static func panel(alpha := 0.72) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.055, 0.05, 0.06, alpha)
-	s.set_corner_radius_all(10)
-	s.set_content_margin_all(18)
-	return s
 
 
 func _ready() -> void:
@@ -54,71 +56,85 @@ func _ready() -> void:
 	draw_c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	draw_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(draw_c)
-	toasts = VBoxContainer.new()
-	toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 40)
+	toasts = Ui.col(8)
+	toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 30)
 	toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(toasts)
-	chat_box = VBoxContainer.new()
-	chat_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 40)
-	chat_box.position.y -= 190
+	chat_box = Ui.col(4)
+	chat_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 34)
+	chat_box.position.y -= 290
 	chat_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(chat_box)
 	chat_in = LineEdit.new()
 	chat_in.visible = false
 	chat_in.max_length = 200
-	chat_in.placeholder_text = "Say something"
-	chat_in.custom_minimum_size = Vector2(460, 0)
-	chat_in.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 40)
-	chat_in.position.y -= 140
+	chat_in.placeholder_text = "Say something..."
+	chat_in.custom_minimum_size = Vector2(480, 0)
+	chat_in.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 34)
+	chat_in.position.y -= 230
 	chat_in.text_submitted.connect(_send_chat)
 	add_child(chat_in)
-	card = VBoxContainer.new()
+	card = Ui.col(6)
 	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.position.y -= 220
+	card.position.y -= 270
 	card.modulate.a = 0.0
-	card_a = label(64, INK, HORIZONTAL_ALIGNMENT_CENTER)
-	card_b = label(24, ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_a = label(78, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	card_a.theme_type_variation = "Title"
+	card_a.add_theme_constant_override("outline_size", 22)
+	card_a.add_theme_color_override("font_outline_color", EDGE)
+	card_p = Ui.card("Pill")
+	card_p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card_b = Ui.text("", 24, Ui.YELLOW)
+	card_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card_p.add_child(card_b)
 	card.add_child(card_a)
-	card.add_child(card_b)
+	card.add_child(card_p)
 	add_child(card)
-	cap = label(26, INK, HORIZONTAL_ALIGNMENT_CENTER)
-	cap.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 150)
-	cap.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	cap.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	cap.custom_minimum_size = Vector2(900, 0)
-	cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(cap)
-	tracker = label(20)
-	tracker.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 40)
+	cap_p = Ui.card("Pill")
+	cap_p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 210)
+	cap_p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cap_p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	cap_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_p.modulate.a = 0.0
+	var cv := Ui.col(0)
+	cap_who = Ui.text("", 17, Ui.YELLOW)
+	cap_who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap = Ui.text("", 25, INK)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(cap_who)
+	cv.add_child(cap)
+	cap_p.add_child(cv)
+	add_child(cap_p)
+	tracker = Ui.col(8)
+	tracker.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 30)
+	tracker.position.y += 54
 	tracker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	tracker.custom_minimum_size = Vector2(400, 0)
-	tracker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tracker.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tracker.custom_minimum_size.x = 360
+	tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tracker)
-	ask_box = PanelContainer.new()
-	ask_box.add_theme_stylebox_override("panel", panel())
-	ask_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 260)
+	ask_box = Ui.card()
+	ask_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 280)
 	ask_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	ask_l = label(24, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	ask_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ask_l = Ui.text("", 24)
+	ask_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ask_box.add_child(ask_l)
 	ask_box.visible = false
 	add_child(ask_box)
+	tutor = Tutor.new()
+	add_child(tutor)
 	dialogue = Dialogue.new()
 	dialogue.visible = false
 	add_child(dialogue)
-	news = PanelContainer.new()
-	var st := panel(1.0)
-	st.bg_color = Color(0.93, 0.9, 0.82)
-	news.add_theme_stylebox_override("panel", st)
-	news.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 40)
-	news.grow_vertical = Control.GROW_DIRECTION_BOTH
-	news.visible = false
+	news = Newspaper.new()
 	add_child(news)
 	Events.toast.connect(toast)
 	Events.caption.connect(caption)
+	Events.resized.connect(_resized)
 	Net.chat.connect(func(w: String, t: String) -> void: chat_line("%s: %s" % [w, t]))
-	Net.roster_changed.connect(func() -> void: draw_c.queue_redraw())
 
 
 func attach(p: Player) -> void:
@@ -127,15 +143,24 @@ func attach(p: Player) -> void:
 
 
 func toast(text: String, color := INK) -> void:
-	var l := label(24, color, HORIZONTAL_ALIGNMENT_CENTER)
-	l.text = text
-	toasts.add_child(l)
+	# The same message twice in a row just gives the first one a bump.
+	for c in toasts.get_children():
+		if c.get_meta("t", "") == text and not c.is_queued_for_deletion():
+			Ui.nudge(c, 1.06)
+			return
+	var p := Ui.card("Pill")
+	p.set_meta("t", text)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(Ui.text(text, 22, color))
+	toasts.add_child(p)
 	if toasts.get_child_count() > 4:
 		toasts.get_child(0).queue_free()
-	var tw := create_tween()
+	Ui.pop_in(p, 0.8)
+	var tw := p.create_tween()
 	tw.tween_interval(2.4 + text.length() * 0.035)
-	tw.tween_property(l, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(l.queue_free)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
 
 
 func chat_line(text: String) -> void:
@@ -153,20 +178,35 @@ func chat_line(text: String) -> void:
 func title_card(a: String, b: String) -> void:
 	card_a.text = a
 	card_b.text = b
+	card_p.visible = b != ""
 	_card_t = 4.5
+	if Settings.f("motion") > 0.05:
+		await get_tree().process_frame
+		card.pivot_offset = card.size * 0.5
+		card.scale = Vector2(0.6, 0.6)
+		card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func caption(who: String, text: String) -> void:
 	if not Settings.data.subtitles:
 		return
-	cap.text = text if who == "" else "%s:  %s" % [who, text]
+	cap_who.text = who
+	cap_who.visible = who != ""
+	cap.text = text
+	cap.autowrap_mode = TextServer.AUTOWRAP_OFF
+	cap.custom_minimum_size.x = 0
+	if cap.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fs(25)).x > 900.0:
+		cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cap.custom_minimum_size.x = 900
+	cap_p.reset_size()
 	_cap_t = 2.0 + text.length() * 0.055
 
 
 func ask(text: String, cb: Callable) -> void:
 	ask_cb = cb
-	ask_l.text = text + "\n[Y] Agree     [N] Decline"
+	ask_l.text = "%s\n%s  Agree        %s  Decline" % [text, Settings.key_name("yes"), Settings.key_name("no")]
 	ask_box.visible = true
+	Ui.pop_in(ask_box)
 	Sfx.click("ping", -8)
 	await get_tree().create_timer(12.0).timeout
 	if ask_cb == cb:
@@ -198,23 +238,17 @@ func typing() -> bool:
 	return chat_in.visible
 
 
-const EMOTES := ["wave", "dance", "bow", "point", "sit", "panic"]
+func _emote(i: int) -> void:
+	wheel = false
+	if i >= 0 and i < EMOTES.size():
+		Game.world.players.req_emote.rpc_id(1, EMOTES[i])
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if emoting > 0.0 and e is InputEventKey and e.pressed:
-		var n: int = e.physical_keycode - KEY_1
-		if n >= 0 and n < EMOTES.size():
-			Game.world.players.req_emote.rpc_id(1, EMOTES[n])
-			emoting = 0.0
-			get_viewport().set_input_as_handled()
-			return
 	if e.is_action_pressed("stats"):
 		stats_on = not stats_on
 	if e.is_action_pressed("hint"):
 		help_on = not help_on
-	if e.is_action_pressed("emote") and player and not player.frozen:
-		emoting = 4.0
 	if ask_box.visible and e.is_action_pressed("yes"):
 		_reply(true)
 	elif ask_box.visible and e.is_action_pressed("no"):
@@ -226,53 +260,112 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Hold the emote key, flick the mouse, let go. A quick tap leaves the wheel open for the number keys.
+func _wheel_input(e: InputEvent) -> bool:
+	if e.is_action_pressed("emote") and player and not player.frozen and not e.is_echo():
+		wheel = not wheel
+		wheel_pick = -1
+		_wheel_v = Vector2.ZERO
+		Sfx.click("pop", -12)
+		return true
+	if not wheel:
+		return false
+	if e is InputEventMouseMotion:
+		_wheel_v = (_wheel_v + e.relative).limit_length(90.0)
+		var was := wheel_pick
+		wheel_pick = -1 if _wheel_v.length() < 28.0 else posmod(roundi((_wheel_v.angle() + PI / 2) / TAU * EMOTES.size()), EMOTES.size())
+		if was != wheel_pick:
+			Sfx.click("hover", -14)
+		return true
+	if e.is_action_released("emote") and wheel_pick >= 0 or e is InputEventMouseButton and e.pressed:
+		_emote(wheel_pick)
+		return true
+	if e is InputEventKey and e.pressed:
+		var n: int = e.physical_keycode - KEY_1
+		if n >= 0 and n < EMOTES.size():
+			_emote(n)
+			return true
+	if e.is_action_pressed("menu"):
+		wheel = false
+		return true
+	return false
+
+
 func _input(e: InputEvent) -> void:
+	if _wheel_input(e):
+		get_viewport().set_input_as_handled()
+		return
 	if chat_in.visible and e.is_action_pressed("menu"):
 		_send_chat("")
 		get_viewport().set_input_as_handled()
 
 
+func _resized(e: Dictionary) -> void:
+	if int(e.get("peer", 0)) == Net.me():
+		news.snap()
+
+
+func _float(t: String, c: Color) -> void:
+	floats.push_front({"s": t, "c": c, "t": 1.8})
+	if floats.size() > 1:
+		floats.resize(1)
+
+
+func _tracker() -> void:
+	var sh := Game.world.shows.cur
+	var now := (sh.status if sh else "") + "|" + Quests.tracker()
+	if now == _track:
+		return
+	_track = now
+	for c in tracker.get_children():
+		tracker.remove_child(c)
+		c.queue_free()
+	if sh and sh.status != "":
+		_goal(Shows.ALL[sh.key][0].capitalize(), sh.status, Ui.YELLOW)
+	for q: String in Quests.tracker().split("\n\n", false):
+		var l := q.split("\n", true, 1)
+		_goal(l[0].capitalize(), l[1] if l.size() > 1 else "", Ui.ORANGE)
+
+
+func _goal(t: String, s: String, c: Color) -> void:
+	var p := Ui.card("Pill")
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := Ui.col(2)
+	v.add_child(Ui.text(t, 20, c))
+	v.add_child(Ui.text(s, 18, INK, true))
+	p.add_child(v)
+	tracker.add_child(p)
+
+
 func _process(d: float) -> void:
 	_card_t -= d
-	emoting -= d
-	card.modulate.a = move_toward(card.modulate.a, 1.0 if _card_t > 0.0 else 0.0, d * 1.6)
+	card.modulate.a = move_toward(card.modulate.a, 1.0 if _card_t > 0.0 else 0.0, d * (5.0 if _card_t > 0.0 else 1.6))
 	_cap_t -= d
-	cap.modulate.a = move_toward(cap.modulate.a, 1.0 if _cap_t > 0.0 else 0.0, d * 4.0)
+	cap_p.modulate.a = move_toward(cap_p.modulate.a, 1.0 if _cap_t > 0.0 else 0.0, d * 5.0)
 	for p: Dictionary in pings.duplicate():
 		p.t -= d
 		if p.t <= 0.0:
 			pings.erase(p)
+	for f: Dictionary in floats.duplicate():
+		f.t -= d
+		if f.t <= 0.0:
+			floats.erase(f)
+	if player:
+		if _tank >= 0 and player.tank_mm != _tank:
+			var dl := player.tank_mm - _tank
+			_float("%s%s" % ["+" if dl > 0 else "−", Game.size_text(absi(dl))], Ui.YELLOW if dl > 0 else Ui.PINK)
+		_tank = player.tank_mm
 	visible = not hidden
-	tracker.text = (Game.world.shows.cur.status + "\n\n" if Game.world.shows.cur else "") + Quests.tracker()
+	_tracker()
 	# Only captions during the opening.
 	var film := Game.world.opening != null
-	for c: Control in [draw_c, tracker, toasts]:
+	for c: Control in [draw_c, tracker, toasts, tutor]:
 		c.visible = not film
+	tracker.visible = not film and not Game.world.bag.visible and not help_on
 	if film:
 		news.visible = false
 	draw_c.queue_redraw()
 
 
 func paper(items: Array) -> void:
-	for c in news.get_children():
-		c.queue_free()
-	var v := VBoxContainer.new()
-	v.custom_minimum_size.x = 460
-	news.add_child(v)
-	var ink := Color(0.13, 0.11, 0.1)
-	var add := func(t: String, size: int) -> void:
-		var l := label(size, ink)
-		l.remove_theme_color_override("font_shadow_color")
-		l.add_theme_constant_override("shadow_outline_size", 0)
-		l.text = t
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
-	add.call("The Daily Measure", 34)
-	for it: Array in items:
-		add.call(it[0], 20)
-		if it[1] != "":
-			add.call(it[1], 15)
-	news.visible = true
-	Sfx.click("ping", -10, 0.8)
-	await get_tree().create_timer(16.0).timeout
-	news.visible = false
+	news.show_items(items)

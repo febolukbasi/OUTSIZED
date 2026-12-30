@@ -26,6 +26,11 @@ func _menu(msg := "") -> void:
 
 
 func _start() -> void:
+	if not (Game.args.has("test") or Game.args.has("shot")):
+		add_child(Loading.new())
+		# One frame of loading screen before the heavy work, so the menu never seems to freeze.
+		await get_tree().process_frame
+		await get_tree().process_frame
 	if menu:
 		menu.queue_free()
 		menu = null

@@ -13,6 +13,7 @@ var data := {
 	"shake": 0.4, "flashes": 0.4, "motion": 0.6, "subtitles": true, "text_scale": 1.0,
 	"master": 0.9, "music": 0.6, "sfx": 0.9,
 	"relay": "", "seen_intro": false,
+	"binds": {}, "tips": {}, "show_tips": true, "hat": -1, "wear": {},
 }
 
 const KEYS := {
@@ -29,6 +30,7 @@ const PAD := {"jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B, "interact": JOY_BUTT
 	"ragdoll": JOY_BUTTON_RIGHT_STICK, "shrink_self": JOY_BUTTON_DPAD_DOWN, "grow_self": JOY_BUTTON_DPAD_UP,
 	"prev": JOY_BUTTON_DPAD_LEFT, "next": JOY_BUTTON_DPAD_RIGHT, "bag": JOY_BUTTON_BACK, "menu": JOY_BUTTON_START}
 
+var pad := false        ## True while the last input came from a controller.
 var transient := false  ## Tests set this so they never write the real settings file.
 
 
@@ -55,6 +57,63 @@ func _enter_tree() -> void:
 		if a.begins_with("--test") or a.begins_with("--shot"):
 			transient = true
 	load_file()
+	for a: String in data.binds:
+		if KEYS.has(a):
+			_swap_key(a, data.binds[a])
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5):
+		pad = true
+	elif e is InputEventKey or e is InputEventMouseButton:
+		pad = false
+
+
+func _swap_key(a: String, code: int) -> void:
+	for e in InputMap.action_get_events(a):
+		if e is InputEventKey:
+			InputMap.action_erase_event(a, e)
+	var k := InputEventKey.new()
+	k.physical_keycode = code
+	InputMap.action_add_event(a, k)
+
+
+func key_of(a: String) -> int:
+	return data.binds.get(a, KEYS.get(a, 0))
+
+
+## Gives an action a new key. Whatever used that key takes the old one, so nothing is left unreachable.
+func rebind(a: String, code: int) -> void:
+	var old := key_of(a)
+	for b: String in KEYS:
+		if b != a and key_of(b) == code:
+			data.binds[b] = old
+			_swap_key(b, old)
+	data.binds[a] = code
+	_swap_key(a, code)
+	put("binds", data.binds)
+
+
+func reset_binds() -> void:
+	data.binds = {}
+	for a: String in KEYS:
+		_swap_key(a, KEYS[a])
+	put("binds", {})
+
+
+const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_LEFT_STICK: "LS", JOY_BUTTON_RIGHT_STICK: "RS", JOY_BUTTON_DPAD_DOWN: "Down", JOY_BUTTON_DPAD_UP: "Up", JOY_BUTTON_DPAD_LEFT: "Left", JOY_BUTTON_DPAD_RIGHT: "Right",
+	JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Menu"}
+
+
+## What to print on a key cap for an action, for whatever device is in use.
+func key_name(a: String) -> String:
+	if a == "steal": return "LT" if pad else "Left mouse"
+	if a == "give": return "RT" if pad else "Right mouse"
+	if a == "tether" : return "Middle mouse"
+	if pad and PAD.has(a):
+		return PAD_NAMES[PAD[a]]
+	return OS.get_keycode_string(key_of(a))
 
 
 func _bind(a: String, e: InputEvent) -> void:
@@ -96,6 +155,9 @@ func put(k: String, val: Variant) -> void:
 
 
 func apply() -> void:
+	var th := ThemeDB.get_project_theme()
+	if th:
+		th.default_font_size = int(20 * data.text_scale)
 	for b: Array in [["Master", "master"], ["Music", "music"], ["Sfx", "sfx"]]:
 		var i := AudioServer.get_bus_index(b[0])
 		if i >= 0:

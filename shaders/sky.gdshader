@@ -9,7 +9,7 @@ global uniform float g_time;
 void sky() {
 	vec3 d = EYEDIR;
 	float day = smoothstep(-0.12, 0.2, sun_dir.y);
-	float dusk = exp(-pow(sun_dir.y * 4.0 - 0.3, 2.0));
+	float dusk = exp(-pow(sun_dir.y * 3.2 - 0.38, 2.0));
 	vec3 zen = mix(vec3(0.035, 0.05, 0.13), vec3(0.24, 0.52, 0.8), day);
 	vec3 hor = mix(vec3(0.09, 0.11, 0.22), vec3(0.68, 0.84, 0.9), day);
 	hor = mix(hor, vec3(0.98, 0.66, 0.42), dusk * 0.8);

@@ -86,6 +86,22 @@ def sfx():
     S["laser"] = sweep(.15, 1800, 900) * env(.15, .002, 4) * .5
     S["strike"] = verb(sum(np.roll(filt(white(.4), (700, 2600), "band") * env(.4, .001, 14), int(SR * d)) for d in (0, .03, .05, .09, .13)), .8, .3)
     S["bell"] = verb(sum(np.sin(2 * np.pi * 220 * r * t(3)) * env(3, .002, 4 + r) / r for r in (1, 2.0, 2.4, 3.0, 4.5)), 1.5, .3)
+    # Interface and trick sounds: soft, short and pitched, so menus feel like toys.
+    tick = lambda f, d: np.sin(2 * np.pi * f * t(d)) * env(d, .002, 7)
+    def tune(notes, gap, d, wet=.25):
+        out = np.zeros(1)
+        for i, n in enumerate(notes): out = add(out, tick(440 * 2 ** ((n - 69) / 12), d) + .3 * tick(880 * 2 ** ((n - 69) / 12), d), i * gap)
+        return verb(out, .9, wet)
+    S["hover"] = tick(620, .035) * .5
+    S["pop"] = sweep(.09, 260, 900, .5) * env(.09, .003, 4)
+    S["blip"] = (tick(520, .07) + .4 * tick(1040, .07))
+    S["boing"] = np.sin(2 * np.pi * np.cumsum(180 + 160 * t(.45) / .45 + 45 * np.sin(2 * np.pi * 14 * t(.45)) * np.exp(-6 * t(.45))) / SR) * env(.45, .004, 4)
+    S["sparkle"] = tune([84, 88, 91, 96], .05, .35, .35)
+    S["fanfare"] = tune([67, 72, 76, 79, 84], .09, .6, .3)
+    S["trick"] = tune([76, 83], .06, .3)
+    S["levelup"] = tune([60, 64, 67, 72, 76, 79, 84], .07, .7, .35)
+    S["dash"] = sweep(.28, 1200, 200, .6) * env(.28, .01, 4) * .6
+    S["slam"] = np.tanh(sweep(.6, 160, 34) * env(.6, .002, 5) * 1.8)
     L = {}  # seamless loops: noise made periodic by filtering in the frequency domain
     def pnoise(d, lo, hi, p=0.0):
         n = int(d * SR); f = np.fft.rfftfreq(n, 1 / SR); s = np.fft.rfft(rng.standard_normal(n))

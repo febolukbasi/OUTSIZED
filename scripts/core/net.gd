@@ -37,7 +37,7 @@ func me() -> int:
 
 
 func _identity() -> Dictionary:
-	return {"name": Settings.data.name, "hue": Settings.data.hue, "token": Settings.data.token}
+	return {"name": Settings.data.name, "hue": Settings.data.hue, "token": Settings.data.token, "wear": Settings.data.wear}
 
 
 func solo() -> void:
@@ -113,7 +113,7 @@ func _hello(version: int, who: Dictionary) -> void:
 		_refuse.rpc_id(id, "The host runs a different version of the game.")
 		return
 	var nm := str(who.get("name", "Guest")).strip_escapes().left(18)
-	roster[id] = {"name": nm if nm != "" else "Guest", "hue": clampf(float(who.get("hue", 0.5)), 0, 1), "token": str(who.get("token", "")).left(64)}
+	roster[id] = {"name": nm if nm != "" else "Guest", "hue": clampf(float(who.get("hue", 0.5)), 0, 1), "token": str(who.get("token", "")).left(64), "wear": _tidy(who.get("wear", {}))}
 	# A reconnecting player may still have a ghost connection; the newest one wins.
 	for p: int in roster.keys():
 		if p != id and p != 1 and roster[p].token == roster[id].token and roster[id].token != "":
@@ -151,10 +151,35 @@ func _client_ready() -> void:
 		peer_ready.emit(id)
 
 
+## Only known clothes, only sensible numbers.
+func _tidy(w: Variant) -> Dictionary:
+	var out := {}
+	if w is Dictionary:
+		for k: String in ["skin", "legs", "belly", "hair"]:
+			if w.has(k): out[k] = clampf(float(w[k]), 0, 1)
+		if Hats.HATS.has(str(w.get("hat", ""))): out.hat = str(w.hat)
+		if w.has("face") and Hats.FACES.has(str(w.face)): out.face = str(w.face)
+	return out
+
+
+## Tell everyone what I am wearing now.
+func dress() -> void:
+	_dress.rpc_id(1, Settings.data.hue, Settings.data.wear)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _dress(hue: float, w: Dictionary) -> void:
+	var id := sender()
+	if multiplayer.is_server() and roster.has(id):
+		roster[id].hue = clampf(hue, 0, 1)
+		roster[id].wear = _tidy(w)
+		_send_roster()
+
+
 func _send_roster() -> void:
 	var pub := {}
 	for p: int in roster:
-		pub[p] = {"name": roster[p].name, "hue": roster[p].hue}
+		pub[p] = {"name": roster[p].name, "hue": roster[p].hue, "wear": roster[p].get("wear", {})}
 	_roster.rpc(pub)
 	roster_changed.emit()
 
