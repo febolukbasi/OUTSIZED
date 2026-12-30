@@ -158,10 +158,11 @@ func _commit(job: Dictionary) -> void:
 	body.collision_mask = 0
 	body.set_meta("chunk", c)
 	n.add_child(body)
-	var info := {"node": n, "body": body, "shape": {}, "ids": [], "mm": {}, "vis": {}}
+	var info := {"node": n, "body": body, "shape": {}, "ids": [], "mm": {}, "vis": {}, "cast": {}, "cast_mm": null}
 	add_child(n)
 	_ground(n, body, c, info)
 	var groups := {}
+	var cast := []
 	for sp: Dictionary in specs:
 		var s := PropDefs.scale_of(sp)
 		var local: Transform3D = sp.xf
@@ -177,6 +178,12 @@ func _commit(job: Dictionary) -> void:
 			mi.transform = local
 			n.add_child(mi)
 			info.vis[sp.id] = mi
+			if mi.mesh and mi.mesh.has_meta("boxes"):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				info.cast[sp.id] = []
+				for b: AABB in mi.mesh.get_meta("boxes"):
+					info.cast[sp.id].append(cast.size())
+					cast.append(local * Transform3D(Basis.from_scale(b.size), b.get_center()))
 			if sp.kind == "building" and sp.dims.y > 10.0 and DisplayServer.get_name() != "headless":
 				var oc := OccluderInstance3D.new()
 				var bo := BoxOccluder3D.new()
@@ -189,6 +196,7 @@ func _commit(job: Dictionary) -> void:
 				groups[key] = []
 			groups[key].append(sp)
 	if DisplayServer.get_name() != "headless":
+		_casters(n, info, cast)
 		for key: String in groups:
 			_multimesh(n, info, groups[key])
 		Dressing.add(n, c, CityGen.district(c))
@@ -197,6 +205,29 @@ func _commit(job: Dictionary) -> void:
 		if Game.world.props.over.has(sp.id):
 			hide_dormant(sp.id)
 	_sky_visible(c, false)
+
+
+static var _cube: BoxMesh
+
+
+## One draw for the shadows of a whole block, however fancy its facades are.
+func _casters(n: Node3D, info: Dictionary, cast: Array) -> void:
+	if cast.is_empty():
+		return
+	if _cube == null:
+		_cube = BoxMesh.new()
+		_cube.size = Vector3.ONE
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _cube
+	mm.instance_count = cast.size()
+	for i in cast.size():
+		mm.set_instance_transform(i, cast[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	n.add_child(mi)
+	info.cast_mm = mm
 
 
 func _shape(body: StaticBody3D, info: Dictionary, id: int, sh: Shape3D, xf: Transform3D) -> int:
@@ -319,6 +350,8 @@ func hide_dormant(id: int) -> void:
 		(a[0] as MultiMesh).set_instance_transform(a[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
 	if info.vis.has(id):
 		(info.vis[id] as Node3D).visible = false
+	for i: int in info.cast.get(id, []):
+		if info.cast_mm: info.cast_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
 
 
 ## Undo hide_dormant for something that never really left (a startled pigeon coming home).

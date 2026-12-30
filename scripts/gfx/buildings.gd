@@ -22,6 +22,7 @@ static func build(kind: String, v: int, d: Vector3) -> Mesh:
 	for i in k.uv2.size():
 		k.uv2[i].x = sd
 	var m := ArrayMesh.new()
+	if k.has_meta("boxes"): m.set_meta("boxes", k.get_meta("boxes"))
 	for q: MeshKit in [k, p]:
 		for i in q.v.size():
 			q.v[i].y -= d.y * 0.5
@@ -108,9 +109,13 @@ static func _generic(k: MeshKit, p: MeshKit, r: RandomNumberGenerator, d: Vector
 	var top := d.y - (1.0 if d.y < 25.0 else 4.0)
 	# Setbacks make towers read as towers.
 	var tiers := 1 if d.y < 32.0 else (2 if d.y < 60.0 else 3)
+	# The same shape as plain boxes, for shadows. Slightly inside the walls, so nothing shades itself.
+	var boxes: Array[AABB] = [AABB(Vector3(-d.x / 2 + 0.2, -d.y / 2, -d.z / 2 + 0.2), Vector3(d.x - 0.4, pod, d.z - 0.4))]
+	k.set_meta("boxes", boxes)
 	for i in tiers:
 		var hh := (top - y) / (tiers - i) * (1.15 if i < tiers - 1 else 1.0)
 		_shell(k, Vector3(0, y, 0), Vector3(w2, hh, l2), col, a, y, st.roof)
+		boxes.append(AABB(Vector3(-w2 / 2 + 0.15, y - d.y / 2, -l2 / 2 + 0.15), Vector3(w2 - 0.3, hh - 0.1, l2 - 0.3)))
 		y += hh
 		if a < 0.5:
 			p.box(Vector3(0, y - 0.2, 0), Vector3(w2 + 0.7, 0.45, l2 + 0.7), trim, Vector2(0.8, 0), 0.1)
