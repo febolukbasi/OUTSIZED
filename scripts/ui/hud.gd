@@ -23,6 +23,8 @@ var news: PanelContainer
 var pings: Array = []
 var hidden := false
 var emoting := 0.0
+var stats_on := false
+var help_on := false
 var _card_t := 0.0
 var _cap_t := 0.0
 
@@ -207,6 +209,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			emoting = 0.0
 			get_viewport().set_input_as_handled()
 			return
+	if e.is_action_pressed("stats"):
+		stats_on = not stats_on
+	if e.is_action_pressed("hint"):
+		help_on = not help_on
 	if e.is_action_pressed("emote") and player and not player.frozen:
 		emoting = 4.0
 	if ask_box.visible and e.is_action_pressed("yes"):

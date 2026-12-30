@@ -292,7 +292,7 @@ func _physics_process(d: float) -> void:
 			_send = 1.0 / 20.0
 			var gr := grapple if grapple != Vector3.INF else Vector3.ZERO
 			if Net.is_host():
-				_state_down.rpc(global_position, yaw, pitch, velocity, mode, gr, aiming)
+				_spread(global_position, yaw, pitch, velocity, mode, gr, aiming)
 			else:
 				_state_up.rpc_id(1, global_position, yaw, pitch, velocity, mode, gr, aiming)
 
@@ -310,7 +310,14 @@ func _state_up(p: Vector3, y: float, pt: float, v: Vector3, m: int, gr: Vector3,
 		return
 	_last_ok = p
 	_apply_state(p, y, pt, v, clampi(m, 0, 7), gr, am)
-	_state_down.rpc(p, y, pt, v, m, gr, am)
+	_spread(p, y, pt, v, m, gr, am)
+
+
+## Host: only to peers whose world has finished loading.
+func _spread(p: Vector3, y: float, pt: float, v: Vector3, m: int, gr: Vector3, am: float) -> void:
+	for id: int in Game.world.players.list:
+		if id != 1:
+			_state_down.rpc_id(id, p, y, pt, v, m, gr, am)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

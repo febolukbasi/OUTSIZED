@@ -29,13 +29,14 @@ static func _house(r: Room, x: float, y: float, z: float, s: Vector3, col: Color
 
 
 static func _fridge(r: Room) -> void:
-	var ice := Color(0.72, 0.86, 0.93)
+	var ice := Color(0.5, 0.74, 0.86)
 	var snow := Color(0.93, 0.96, 0.98)
 	r.bg = Color(0.55, 0.72, 0.84)
-	r.amb = Color(0.72, 0.84, 1.0)
-	r.fog = 0.003
+	r.amb = Color(0.8, 0.88, 1.0)
+	r.amb_e = 0.62
+	r.fog = 0.0015
 	r.entry = Vector3(0, 0.6, 52)
-	r.walls(110, 112, 74, Color(0.86, 0.9, 0.93))
+	r.walls(110, 112, 74, Color(0.62, 0.76, 0.84))
 	for i in 16:
 		r.boulder(Vector3(r.rng.randf_range(-48, 48), -1.5, r.rng.randf_range(-46, 40)), Vector3(r.rng.randf_range(5, 12), r.rng.randf_range(3, 5.5), r.rng.randf_range(5, 12)), snow)
 	# Three glass shelves, each reached a different way.
@@ -269,7 +270,12 @@ static func _vending(r: Room) -> void:
 				_house(r, x, y + 0.5, -18, Vector3(7, 7 + (i % 3) * 1.5, 7), pk[i], (i - 2) * 6, pk[(i + 2) % 5])
 			elif (i + f) % 3:
 				r.box(Vector3(x, y + 5.0, -14), Vector3(7.5, 9, 3), pk[(i + f) % 5], Room.SOFT, Vector3(8, i * 9, 0), 0.8)
-			for q in 9: r.kit.at(Vector3(x, y + 4.5, -22 + q * 4.0), Vector3(0, 0, q * 50)).box(Vector3(0, 4.4, 0), Vector3(4.6, 0.35, 0.6), Color(0.75, 0.77, 0.8), Room.SOFT, 0.1)
+			if f != 3:   # A real wire coil around every packet.
+				var ring := []
+				for q in 46:
+					var a := q * TAU / 12.0
+					ring.append([Vector3(x + cos(a) * 4.6, y + 5.2 + sin(a) * 4.6, -22 + q * 0.72), 0.28, 0.28])
+				r.kit.home().loft(ring, Color(0.62, 0.65, 0.7), Room.SOFT, 5)
 			r.kit.home()
 	r.mover(Vector3(7, 0.8, 7), Color("f2b84b"), func(t: float) -> Transform3D: return Transform3D(Basis(), Vector3(-30.5, 0.6 + 45.5 * (1.0 - cos(t * 0.16)), 20)))
 	for i in 12: r.box(Vector3(30, 5.0 + i * 7.0, 17 - (i % 2) * 7), Vector3(7, 0.8, 6), pk[i % 5], Room.SOFT, Vector3.ZERO, 0.2)
@@ -332,11 +338,11 @@ static func _pipe(r: Room) -> void:
 
 
 static func _cake(r: Room) -> void:
-	r.bg = Color(0.95, 0.84, 0.76)
+	r.bg = Color(0.8, 0.62, 0.5)
 	r.amb = Color(1, 0.93, 0.86)
-	r.amb_e = 0.8
+	r.amb_e = 0.6
 	r.entry = Vector3(0, 0.6, 28)
-	var sponge := Color(0.95, 0.8, 0.52)
+	var sponge := Color(0.86, 0.64, 0.36)
 	var ic := Color(0.99, 0.95, 0.92)
 	var jam := Color(0.85, 0.3, 0.38)
 	r.walls(70, 66, 34, sponge)

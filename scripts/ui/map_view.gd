@@ -33,7 +33,7 @@ func _gui_input(e: InputEvent) -> void:
 		Game.world.bag.waypoint = Vector3.INF
 
 
-func _t(p: Vector2, s: String, sz := 13, c := Hud.INK) -> void:
+func _t(p: Vector2, s: String, sz := 14, c := Hud.INK) -> void:
 	var f := get_theme_default_font()
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	draw_string_outline(f, p - Vector2(w * 0.5, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 4, Color(0, 0, 0, 0.7))
@@ -60,7 +60,7 @@ func _draw() -> void:
 			draw_circle(p, 4.0, Color(0.95, 0.9, 0.8))
 		else:
 			draw_rect(Rect2(p - Vector2(4, 4), Vector2(8, 8)), Hud.ACCENT)
-			_t(p + Vector2(0, 16), PropDefs.K[kind][0], 11)
+			_t(p + Vector2(0, 16), PropDefs.K[kind][0], 13)
 	draw_polyline(PackedVector2Array(stops + [stops[0]]), Color(0.95, 0.9, 0.8, 0.6), 2.0)
 	# People with something to say to you right now.
 	for id: String in Cast.ALL:

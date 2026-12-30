@@ -46,6 +46,13 @@ func _draw() -> void:
 		_text(Vector2(c.x, size.y - 96), h, 20, Hud.INK, 1)
 	if hud.emoting > 0.0:
 		_text(Vector2(c.x, size.y - 140), "1 Wave   2 Dance   3 Bow   4 Point   5 Sit   6 Panic", 22, Hud.ACCENT, 1)
+	if hud.stats_on:
+		var rs := RenderingServer
+		_text(Vector2(20, 30), "%d FPS   %.1f ms   %d draws   %.1fM triangles   %d MB video   %d awake props   ping %.0f ms" % [Engine.get_frames_per_second(), 1000.0 / maxf(Engine.get_frames_per_second(), 1),
+			rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
+			rs.get_rendering_info(rs.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, Game.world.props.nodes.size(), Net.ping_ms], 15, Hud.INK, 0)
+	if hud.help_on:
+		_help()
 	_left(p)
 	_pockets(p, sz)
 	if Game.world.bag.waypoint != Vector3.INF and p.zone == "":
@@ -119,3 +126,14 @@ func _marker(p: Player, at: Vector3) -> void:
 	s = s.clamp(Vector2(60, 60), size - Vector2(60, 130))
 	draw_colored_polygon(PackedVector2Array([s + Vector2(0, -9), s + Vector2(9, 0), s + Vector2(0, 9), s + Vector2(-9, 0)]), Hud.ACCENT)
 	_text(s + Vector2(0, 28), "%d m" % p.global_position.distance_to(at), 14, Hud.ACCENT, 1)
+
+
+const HELP := ["Left / right mouse     Steal / give size (hold)", "Z / X     Shrink / grow yourself", "Middle mouse     Tether", "WASD, Shift, Space, Ctrl     Move, sprint, jump and glide, slide",
+	"Q     Grapple", "R     Ragdoll", "E     Ride, enter, talk", "F, C     Pocket, throw", "G     Gadget", "Tab, J, M     Bag, journal, map", "B     Emotes", "V, T     Ping, chat", "P, O     Photo, replay", "F3     Performance"]
+
+
+func _help() -> void:
+	var o := Vector2(size.x * 0.5 - 300, size.y * 0.5 - 210)
+	draw_rect(Rect2(o, Vector2(600, 40 + HELP.size() * 27)), Color(0.08, 0.08, 0.09, 0.88))
+	for i in HELP.size():
+		_text(o + Vector2(24, 40 + i * 27), HELP[i], 18, Hud.INK, 0)

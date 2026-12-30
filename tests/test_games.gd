@@ -123,7 +123,15 @@ func moves() -> void:
 	await r.secs(3.0)
 	xf = w.traffic.car_xf(best, w.traffic.clock())
 	r.check(p.global_position.distance_to(xf.origin) < 9.0 and p.global_position.y > 2.0, "surfing a bus for 3 s (%.1f m away, y %.1f)" % [p.global_position.distance_to(xf.origin), p.global_position.y])
-	# Metro.
+	# Metro: ride a carriage roof for five seconds.
+	var car: AnimatableBody3D = w.traffic.trains[0][1]
+	for i in 30:
+		p.global_position = car.global_position + Vector3.UP * 2.2
+		p.velocity = Vector3.ZERO
+		await r.frames(1)
+	var c0 := car.global_position
+	await r.secs(5.0)
+	r.check(p.global_position.distance_to(car.global_position) < 6.0, "riding the metro (train moved %.0f m, %.1f m from it)" % [c0.distance_to(car.global_position), p.global_position.distance_to(car.global_position)])
 	var tools: CamTools = null
 	for c in w.get_children():
 		if c is CamTools: tools = c

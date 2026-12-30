@@ -319,3 +319,11 @@ func shot_replay() -> void:
 			Game.world.hud.hidden = true
 			await settle(2)
 			return
+
+
+func shot_help() -> void:
+	hour(15.0)
+	weather("clear")
+	Game.world.hud.stats_on = true
+	Game.world.hud.help_on = true
+	await settle(4)

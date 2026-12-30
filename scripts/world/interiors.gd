@@ -250,6 +250,8 @@ func req_use(id: int) -> void:
 		_ding.rpc(th.pos, th.room.zone if not repeat else "")
 	var g := key.split(":")[0]
 	Events.emit_event("use", {"peer": p.peer, "key": key, "group": g, "count": count(g), "pos": th.pos, "title": th.title})
+	if key == "shoebox_bell":
+		_deliver(p, th.pos)
 
 
 func count(group: String) -> int:
@@ -326,3 +328,22 @@ func req_tune() -> void:
 	Game.world.set_flag("used", u)
 	_ding.rpc(p.global_position, "piano")
 	Events.emit_event("use", {"peer": p.peer, "key": "piano_tune", "group": "piano_tune", "count": 1, "pos": p.global_position, "title": "the piano"})
+
+
+var _pizza_at := -1000.0
+
+
+## Host: a pizzeria kept in the shoebox still delivers. One pizza a minute; they have standards.
+func _deliver(p: Player, at: Vector3) -> void:
+	var open := false
+	for sp: Dictionary in Game.world.props.over.values():
+		open = open or (sp.kind == "pizzeria" and sp.slot == Props.WORLD and Zones.at(sp.xf.origin) == "shoebox")
+	if not open:
+		p.host_tell("Nobody comes. Put a pizzeria in here first.")
+	elif Game.time - _pizza_at < 60.0:
+		p.host_tell("Quattro Misure: 'It is in the oven. Patience is an ingredient.'")
+	else:
+		_pizza_at = Game.time
+		Game.world.props.spawn("pizza", Transform3D(Basis(), at + Vector3(3, 1.5, 2)), 0)
+		p.host_tell("Delivered. It is the size it is.")
+		Events.emit_event("delivery", {"peer": p.peer, "pos": at, "title": "pizza"})
