@@ -117,6 +117,11 @@ func _draw() -> void:
 	var sh := Game.world.shows.cur
 	if sh and sh.target != Vector3.INF:
 		draw_arc(at(sh.target), 9.0 + 2.0 * sin(Game.time * 4.0), 0, TAU, 20, Color(1, 0.4, 0.3), 2.5)
+	var st := Game.world.story.target()
+	if st != Vector3.INF:
+		draw_circle(at(st), 9.0 + 1.5 * sin(Game.time * 3.0), Hud.EDGE)
+		draw_circle(at(st), 6.5 + 1.5 * sin(Game.time * 3.0), Ui.TEAL.lightened(0.3))
+		_t(at(st) - Vector2(0, 14), "Story", 16)
 	var w: Vector3 = Game.world.bag.waypoint
 	if w != Vector3.INF:
 		draw_line(at(w) + Vector2(0, 0), at(w) + Vector2(0, -14), Hud.ACCENT, 2.0)

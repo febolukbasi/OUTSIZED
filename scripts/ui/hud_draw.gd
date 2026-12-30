@@ -68,6 +68,9 @@ func _draw() -> void:
 				Game.world.bag.waypoint = Vector3.INF
 				Sfx.click("sparkle", -12)
 		var sh := Game.world.shows.cur
+		var st := Game.world.story.target()
+		if st != Vector3.INF and sh == null and (p.global_position.distance_to(st) > 14.0 + p.h() or Quests.stage("post") is int) and hud._first_steps() == "":
+			_marker(p, "story", st, Ui.TEAL.lightened(0.3), "Story")
 		if sh and sh.target != Vector3.INF:
 			_marker(p, "show", sh.target, Ui.YELLOW, "")
 	_flow(p.flow)

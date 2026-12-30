@@ -4,6 +4,7 @@ extends RefCounted
 ## model: person or pigeon. rel = who they know. secret comes out once you have helped them.
 
 const SPOTS := {
+	"bernard": Vector3(60, 0, 18),
 	"bank_door": Vector3(154, 0, 17.2), "bank_side": Vector3(161, 0, 17.4), "court_door": Vector3(-46, 0, 117.0), "court_steps": Vector3(-38, 0, 117.4),
 	"pizzeria": Vector3(57.5, 0, 117.2), "pizzeria_table": Vector3(47, 0, 117.4), "clock_door": Vector3(-43, 0, 17.4),
 	"cafe": Vector3(30, 0, 80), "cafe2": Vector3(35.5, 0, 81), "statue": Vector3(53, 0, 50), "statue2": Vector3(61, 0, 50.5), "stall": Vector3(44, 0, 28.2),
@@ -43,6 +44,9 @@ const SPOTS := {
 }
 
 const ALL := {
+	"bernard": {"name": "Little Bernard", "job": "Mattress tester. Recently enlarged", "look": 3, "size": 20000, "awake": true, "day": [[0, "bernard"]], "home": "A bench. It was a bench",
+		"rel": {"ivo": "He keeps asking to use me as a ruler.", "bex": "He sold me a hot dog. I thought it was a crumb."}, "secret": "I like it up here. I can see the sea. I had never seen the sea.",
+		"lines": ["Hello! Down there! I will try not to breathe out.", "I was one metre sixty-two on Monday.", "Please mind the laces. People have been lost.", "Somebody tried to give me directions by pointing at me."]},
 	"pell": {"name": "Mr. Pell", "job": "Manager, First Municipal Bank", "look": 11, "day": [[7, "bank_door"], [12.5, "cafe"], [13.5, "bank_door"], [18, "pizzeria_table"]],
 		"rel": {"odette": "She has never once queued."}, "secret": "I have not opened the vault since March. I lost the key, and then I lost the nerve.",
 		"lines": ["The bank is open. It is also load-bearing, so please leave it here.", "We offer three accounts: Current, Savings, and Regrettable.", "I measure the building every morning. For fun."]},
@@ -163,9 +167,9 @@ const HOMES := {"pell": "A flat with one very straight picture", "odette": "Bank
 
 ## New small talk once the main mystery is settled, by ending.
 const AFTER := {
-	"restore": {"null": ["I have returned it all. The shelf creaks. I sleep badly and stand straighter.", "Forty metres of clock tower. I had forgotten."], "ivo": ["The ruler and the tower agree again. I wept on both."], "maud": ["I felt it come back. Like a good stretch."], "sorrel": ["The horizon moved out again. Room to breathe."]},
-	"floor": {"null": ["The floor. Solid oak. You could stack ten cities on it. I have retired four times today."], "ivo": ["No more creaking. Only carpet, as far as the eye can see."], "maud": ["Somebody very big was very gentle with us."], "sorrel": ["There is a skirting board on the horizon. Beautiful."]},
-	"agree": {"null": ["Two millimetres a week, by consent. We post the figures. People bring biscuits."], "ivo": ["Smaller, but on purpose. I can live with that. I will simply use smaller numbers."], "maud": ["Small is not so bad. I should know, I came down to it."], "sorrel": ["The horizon and I have agreed to meet halfway."]},
+	"restore": {"bernard": ["I am little again. Honestly, the bench is better. I do miss the sea.", "Everybody looks me in the eye now. I had forgotten eyes were level."], "null": ["I have returned it all. The shelf creaks. I sleep badly and stand straighter.", "Forty metres of clock tower. I had forgotten."], "ivo": ["The ruler and the tower agree again. I wept on both."], "maud": ["I felt it come back. Like a good stretch."], "sorrel": ["The horizon moved out again. Room to breathe."]},
+	"floor": {"bernard": ["Little again, on a nice solid floor. I have found another bench."], "null": ["The floor. Solid oak. You could stack ten cities on it. I have retired four times today."], "ivo": ["No more creaking. Only carpet, as far as the eye can see."], "maud": ["Somebody very big was very gentle with us."], "sorrel": ["There is a skirting board on the horizon. Beautiful."]},
+	"agree": {"bernard": ["I gave mine back first. With a form. It felt very grown-up, and then very small."], "null": ["Two millimetres a week, by consent. We post the figures. People bring biscuits."], "ivo": ["Smaller, but on purpose. I can live with that. I will simply use smaller numbers."], "maud": ["Small is not so bad. I should know, I came down to it."], "sorrel": ["The horizon and I have agreed to meet halfway."]},
 }
 
 ## What residents say about something they saw. {who} and {what} are filled in.
@@ -185,6 +189,14 @@ const MEMORY := {
 	"crash": ["{who} drives with great confidence."],
 	"kick_car": ["{who} kicked a car. It was parked in the air when I last saw it."],
 }
+
+
+## Clothes. Bernard is still in the pyjamas he fell asleep in.
+static func look(id: String) -> Dictionary:
+	var l := Figure.look_from(ALL.get(id, {}).get("look", hash(id) % 90))
+	if id == "bernard":
+		l.merge({"coat": Color("8fb8e0"), "trousers": Color("7ba5d0"), "scarf": Color("e0605a"), "hat": 4, "belly": 1.35, "skin": Color("f0bd98"), "hair": Color("8a5a3a")}, true)
+	return l
 
 
 static func home_of(id: String) -> String:

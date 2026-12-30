@@ -68,6 +68,7 @@ const K := {
 	"pin": ["bowling pin", Vector3(1.2, 3.8, 1.2), 90.0, ""],
 	"ring": ["wedding ring", Vector3(0.022, 0.022, 0.004), 0.005, "keep"],
 	"key": ["vault key", Vector3(0.03, 0.09, 0.01), 0.04, "keep"],
+	"letter": ["letter", Vector3(0.09, 0.006, 0.06), 0.02, "keep"],
 	"cheese": ["wheel of cheese", Vector3(0.36, 0.12, 0.36), 9.0, "food"],
 	"stickyball": ["sticky ball", Vector3(1.0, 1.0, 1.0), 20.0, ""],
 	"marble": ["marble", Vector3(0.018, 0.018, 0.018), 0.008, ""],
@@ -682,6 +683,11 @@ static func _model(k: MeshKit, kind: String, v: int, d: Vector3) -> void:
 		"key":
 			k.box(Vector3(0, 0.035, 0), Vector3(0.007, 0.07, 0.007), Color(0.8, 0.62, 0.25), Vector2(0.2, 0.95), 0.002).box(Vector3(0.009, 0.012, 0), Vector3(0.014, 0.018, 0.004), Color(0.8, 0.62, 0.25), Vector2(0.2, 0.95))
 			k.at(Vector3(0, 0.077, 0), Vector3(90, 0, 0)).lathe(Vector3.ZERO, [Vector2(0.008, -0.003), Vector2(0.013, -0.003), Vector2(0.013, 0.003), Vector2(0.008, 0.003), Vector2(0.008, -0.003)], Color(0.8, 0.62, 0.25), Vector2(0.2, 0.95), 16).home()
+		"letter":
+			var ink := Color(0.35, 0.3, 0.42)
+			k.box(Vector3(0, h / 2, 0), d, Color("fff1d6"), Vector2(0.9, 0), 0.001)
+			for i in 6: k.box(Vector3(-0.004 if i < 5 else -0.016, h, -0.021 + i * 0.007), Vector3(0.068 if i < 5 else 0.044, 0.0006, 0.0018), ink, Vector2(0.9, 0))
+			k.ball(Vector3(0.03, h, 0.02), Vector3(0.006, 0.0016, 0.006), Color("d9534a"), Vector2(0.8, 0), 12)
 		"cheese": k.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.165, 0), Vector2(0.18, 0.02), Vector2(0.18, 0.1), Vector2(0.165, 0.12), Vector2(0, 0.12)], Color(0.9, 0.65, 0.15), Vector2(0.4, 0), 28)
 		"stickyball":
 			var c1: Color = [Color("ef7f9b"), Color("5bb7c9"), Color("ffc94d"), Color("7fc08a"), Color("b58ad0"), Color("f27a4b"), Color("4f86c6"), Color("fff1d6")][v % 8]

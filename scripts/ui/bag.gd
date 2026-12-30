@@ -264,11 +264,23 @@ func _bar(v: Control, t: String, n: int, of: int) -> void:
 
 
 func _journal() -> void:
-	var v := _page("Errands")
+	var v := _page("The story")
+	for i in Story.CHAIN.size():
+		var q: String = Story.CHAIN[i]
+		var s: Variant = Quests.stage(q)
+		if s == null and q != Story.current():
+			_text(v, "%d.  ..." % (i + 1), 19, Ui.SOFT)
+			continue
+		var over := s is String
+		_text(v, "%d.  %s%s" % [i + 1, QuestData.ALL[q].title, "   ✓" if over else ""], 21, Ui.SOFT if over else Ui.ORANGE)
+		if q == Story.current():
+			_text(v, Story.goal()[1], 18, Ui.INK)
+	v.add_child(Ui.title("Errands", 26, Ui.TEAL))
+	_text(v, "Optional. The whole city is.", 17, Ui.SOFT)
 	for pass_: int in [0, 1]:
 		for q: String in QuestData.ALL:
 			var s: Variant = Quests.stage(q)
-			if s == null or (s is String) != (pass_ == 1):
+			if QuestData.ALL[q].has("story") or s == null or (s is String) != (pass_ == 1):
 				continue
 			var c := Ui.card("Note")
 			var cv := Ui.col(2)

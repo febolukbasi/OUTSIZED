@@ -11,6 +11,7 @@ var opts: Array = []
 var _asked := {}
 var _chars := 0.0
 var _said := 0
+var _rest := ""              ## The next pages of a longer speech.
 
 
 func _ready() -> void:
@@ -51,6 +52,10 @@ func open_simple(title: String, line: String, key: String) -> void:
 
 
 func _show(line: String) -> void:
+	var cut := line.find("|")
+	_rest = line.substr(cut + 1) if cut >= 0 else ""
+	if cut >= 0:
+		line = line.left(cut)
 	for ch in box.get_children():
 		box.remove_child(ch)
 		ch.queue_free()
@@ -81,6 +86,8 @@ func _show(line: String) -> void:
 		if not _asked.has(npc + o):
 			opts.append(["rel:" + o, "What do you think of %s?" % Cast.ALL[o].name])
 	opts.append(["bye", "Goodbye."])
+	if _rest != "":
+		opts = [["more", "Go on."]]
 	for i in opts.size():
 		var errand: bool = ":" in opts[i][0] and not opts[i][0].begins_with("rel:")
 		var b := Ui.button("%d   %s" % [i + 1, opts[i][1]], choose.bind(i), "Primary" if errand else "Quiet")
@@ -98,6 +105,8 @@ func choose(i: int) -> void:
 	var k: String = opts[i][0]
 	if k == "bye":
 		close()
+	elif k == "more":
+		_show(_rest)
 	elif k == "secret":
 		_asked[npc + "s"] = true
 		_show(Cast.ALL[npc].secret)
@@ -140,5 +149,5 @@ func _process(d: float) -> void:
 		if _chars >= text_l.text.length():
 			text_l.visible_characters = -1
 	var p := Game.me()
-	if p == null or p.global_position.distance_to(Game.world.residents.pos(npc) if npc != "" else simple.at) > p.reach() * 0.6 + 6.0:
+	if p == null or p.global_position.distance_to(Game.world.residents.pos(npc) if npc != "" else simple.at) > p.reach() * 0.6 + 6.0 + (Game.world.residents.size_of(npc) / 1000.0 if npc != "" else 0.0):
 		close()

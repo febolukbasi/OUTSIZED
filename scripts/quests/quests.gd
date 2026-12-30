@@ -43,7 +43,9 @@ func _on_event(e: Dictionary) -> void:
 		if s is int:
 			for w: Dictionary in QuestData.ALL[q].stages[s].ways:
 				if w.has("when") and _match(w.when, e):
-					_advance(q, w, e.get("peer", 1))
+					var way: Dictionary = w.duplicate()
+					if e.has("how"): way.how = e.how      # The story knows which of several tricks you used.
+					_advance(q, way, e.get("peer", 1))
 					break
 
 
@@ -83,7 +85,7 @@ static func options(npc: String) -> Array:
 	for q: String in QuestData.ALL:
 		var s: Variant = stage(q)
 		if s == null and QuestData.ALL[q].giver == npc and QuestData.ALL[q].get("needs", []).all(func(n: String) -> bool: return str(stage(n)) == "done"):
-			out.append([q + ":offer", "What do you need?"])
+			out.append([q + ":offer", QuestData.ALL[q].get("ask", "What do you need?")])
 		elif s is int:
 			var ways: Array = QuestData.ALL[q].stages[s].ways
 			for i in ways.size():
@@ -118,7 +120,7 @@ func req_choice(npc: String, key: String) -> void:
 		var st := state()
 		st[k[0]] = 0
 		Game.world.set_flag("quests", st)
-		_begun.rpc(QuestData.ALL[k[0]].title)
+		_begun.rpc(QuestData.ALL[k[0]].title, QuestData.ALL[k[0]].has("story"))
 		_pending = QuestData.ALL[k[0]].get("do", "")
 		_pend_t = 6.0
 	else:
@@ -126,15 +128,19 @@ func req_choice(npc: String, key: String) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _begun(t: String) -> void:
-	Game.world.hud.title_card(t, "New errand")
+func _begun(t: String, story: bool) -> void:
+	Game.world.hud.title_card(t, "The story" if story else "New errand")
 
 
 static func tracker() -> String:
 	var a := []
+	# The story always comes first; everything else is yours to pick up or ignore.
+	var g := Story.goal()
+	if not g.is_empty():
+		a.append("%s\n%s" % [String(g[0]).to_upper(), g[1]])
 	for q: String in state():
 		var s: Variant = stage(q)
-		if s is int:
+		if s is int and not QuestData.ALL[q].has("story"):
 			a.append("%s\n%s" % [QuestData.ALL[q].title.to_upper(), QuestData.ALL[q].stages[s].hint])
 	return "\n\n".join(a.slice(0, 3))
 
@@ -176,6 +182,7 @@ func _ending(e: String) -> void:
 			for g: Dictionary in Game.world.city.gen.chunks[c]:
 				if g.kind == CityGen.LANDMARKS[c] and Game.world.props.spec(g.id).size < g.gen and Game.world.props.spec(g.id).size >= g.gen * 0.85:
 					_retouch(g.id, g.gen)
+	Game.world.story.let_him_down()
 	_credits.rpc(e)
 
 

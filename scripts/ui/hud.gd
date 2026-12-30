@@ -314,7 +314,7 @@ func _float(t: String, c: Color) -> void:
 func _tracker() -> void:
 	var sh := Game.world.shows.cur
 	var first := _first_steps()
-	var now := (sh.status if sh else "") + "|" + first + "|" + Quests.tracker()
+	var now := (sh.status if sh else "") + "|" + first + "|" + (Quests.tracker() if first == "" else "")
 	if now == _track:
 		return
 	_track = now
@@ -325,9 +325,9 @@ func _tracker() -> void:
 		_goal(Shows.ALL[sh.key][0].capitalize(), sh.status, Ui.YELLOW)
 	if first != "":
 		_goal("The rest of you", first, Ui.TEAL.lightened(0.35))
-	for q: String in Quests.tracker().split("\n\n", false):
+	for q: String in (Quests.tracker() if first == "" else "").split("\n\n", false):
 		var l := q.split("\n", true, 1)
-		_goal(l[0].capitalize(), l[1] if l.size() > 1 else "", Ui.ORANGE)
+		_goal(l[0].capitalize(), l[1] if l.size() > 1 else "", Ui.YELLOW if not Story.goal().is_empty() and l[0] == String(Story.goal()[0]).to_upper() else Ui.ORANGE)
 
 
 ## The first errand is getting your own height back. Told by the state of the player, never shown again once done.
@@ -338,7 +338,7 @@ func _first_steps() -> String:
 	if p.size_mm >= Player.NORMAL * 0.95:
 		Settings.data.tips["regrown"] = true
 		Settings.save_file()
-		title_card("MORE LIKE IT", "Now the city is yours. Try talking to somebody, or stealing a lamppost.")
+		title_card("MORE LIKE IT", "Do anything you like. The very large man by the plaza would like a word.")
 		return ""
 	var now := "%s of 1.80 m." % Game.size_text(p.size_mm)
 	if p.tank_mm < 40:

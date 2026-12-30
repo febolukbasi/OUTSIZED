@@ -654,3 +654,89 @@ func shot_ducklings() -> void:
 	await settle(20)
 	var at := Ducklings.walk(fmod(Game.time, Ducklings.REST + (Ducklings.walk_length() + 9.6) / Ducklings.PACE) * Ducklings.PACE - 3.0)
 	eye(at + (at - Vector3(57, 0, 57)).normalized() * 6.5 + Vector3.UP * 1.5, at + Vector3.UP * 0.5, 60)
+
+
+func _tale(done: int, st := 0) -> void:
+	hour(17.6)
+	weather("clear")
+	Game.flags["opened"] = {"x": true}
+	Settings.data.tips["regrown"] = true
+	var q := {}
+	for i in done: q[Story.CHAIN[i]] = "done"
+	if st >= 0: q[Story.CHAIN[done]] = st
+	Game.flags["quests"] = q
+
+
+func shot_bernard() -> void:
+	_tale(0, -1)
+	Game.me().teleport(Vector3(52, 0.3, 45))
+	await settle(20)
+	await loaded_near(Vector3(57, 0, 57))
+	own_cam(-0.3, 0.16)
+	await settle(50)
+
+
+func shot_talk_b() -> void:
+	_tale(0, -1)
+	Game.me().teleport(Vector3(60, 0.3, 36))
+	await settle(20)
+	await loaded_near(Vector3(57, 0, 57))
+	own_cam(0.0, 0.25)
+	await settle(30)
+	Game.world.hud.dialogue.open("bernard")
+	Game.world.hud.dialogue.choose(0)
+	await settle(200)
+
+
+func shot_mouse() -> void:
+	_tale(1)
+	Game.flags["story"] = {"mouse": {"a": 0.2, "t": Game.time + 1.0, "mm": 300}}
+	Game.me().teleport(Vector3(74, 0.3, 48))
+	await settle(20)
+	await loaded_near(Vector3(57, 0, 57))
+	# As good as standing still: the photographer cannot run either.
+	Game.flags.story.mouse = {"a": 0.2, "t": Game.time, "mm": 300}
+	var m := Story.mouse_pos(Game.time)
+	eye(m + Vector3(0.7, 0.45, 0.9), m + Vector3(0, 0.1, 0))
+	Game.time -= 0.0001
+	Game.world.process_mode = Node.PROCESS_MODE_DISABLED
+	Game.world.story._process(0.5)
+	Game.set_process(false)
+
+
+func shot_shed() -> void:
+	_tale(1, 1)
+	Game.me().teleport(Vector3(75, 0.3, 54))
+	size_player(200)
+	await settle(20)
+	await loaded_near(Vector3(57, 0, 57))
+	eye(Vector3(75.0, 0.9, 55.6), Vector3(76, 0.6, 59), 60)
+
+
+func shot_scale() -> void:
+	_tale(2)
+	size_player(3000)
+	Game.me().teleport(Vector3(84, 2.2, 35))
+	await settle(20)
+	await loaded_near(Vector3(57, 0, 57))
+	eye(Vector3(77, 3.5, 47), Vector3(80, 2.3, 35), 60)
+	await settle(60)
+
+
+func shot_hut() -> void:
+	_tale(3)
+	Game.me().teleport(Vector3(43, 0.3, 45))
+	await settle(20)
+	await loaded_near(Vector3(57, 0, 57))
+	eye(Vector3(52, 21, 40), Vector3(40, 27, 62), 65)
+
+
+func shot_door() -> void:
+	_tale(4)
+	Game.flags["story"] = {"locks": [1]}
+	Game.me().teleport(Vector3(53, 0.3, 86))
+	await settle(20)
+	await loaded_near(Vector3(57, 0, 57))
+	Game.world.story._make("key", Vector3(58.5, 1.0, 88), 900)
+	eye(Vector3(52, 3.0, 82), Vector3(56, 4, 95), 65)
+	await settle(30)

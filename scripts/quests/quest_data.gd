@@ -6,6 +6,32 @@ extends RefCounted
 ## say: a dialogue option that produces that way out. next: stage number, or "done".
 
 const ALL := {
+	# --- The story, in order. Little Bernard gives all of it; scripts/story/story.gd builds the places and checks the answers.
+	"lunch": {"title": "A Proper Lunch", "giver": "bernard", "story": true, "reward": 40, "ask": "Why are you so big?",
+		"offer": "I was hoping you would know! I am Little Bernard. Until Monday that was accurate. I fell asleep on a bench, and I woke up like this.|That thing on your wrist is a Sizer. It takes size out of one thing and puts it into another. Nothing is ever lost. If something grows, something else has shrunk.|So if I grew this much, somebody has been taking size from this city, and hiding it in me. Help me find out who? You are free to do anything else you like as well. It is a big city. For now.|But first, lunch. Food has become so small. Take the size out of a car or a bench, put it into any food until it is two metres long, and leave it by my feet.",
+		"stages": [{"hint": "Steal size from something big, then grow any food to 2 m and leave it by Bernard's feet. The hot dog stall is right there.",
+			"ways": [{"when": {"type": "story", "key": "fed"}, "text": "Bernard is now taller by exactly one lunch. Nothing is ever lost.", "next": "done", "how": "fed a giant a sandwich the size of a car"}]}]},
+	"post": {"title": "The Midnight Post", "giver": "bernard", "story": true, "needs": ["lunch"], "reward": 50, "ask": "What can you see from up there?",
+		"offer": "A mouse! Clockwork. Running round and round the statue with a letter on its back. It was here on Monday as well.|It is much faster than you. But it only has little legs, it only knows one route, and it has never met a really big foot.",
+		"stages": [
+			{"hint": "Stop the clockwork mouse circling the statue. Block its path with something big, become 4 m tall and step on it, or steal its size so its legs are too short.",
+			"ways": [{"when": {"type": "story", "key": "mouse"}, "text": "PING. The mouse drops everything and bolts into the Sorting Office.", "next": 1, "how": "stopped the midnight post"}]},
+			{"hint": "The letter is inside the tiny Sorting Office. Shrink until you fit through the mouse hole, or grow the whole building until the hole fits you.",
+			"ways": [{"when": {"type": "story", "key": "letter"}, "text": "Got it. The writing is far too small for anybody to read. Certainly for Bernard.", "next": 2, "how": "burgled a post office through a mouse hole"}]},
+			{"hint": "Drop the letter near Bernard and grow it to 3 m, so he can read it from up there.",
+			"ways": [{"when": {"type": "story", "key": "read"}, "text": "'Dear sir. My jar was full and you were asleep. Sorry about your size. Yours, W. & M.'", "next": "done", "how": "enlarged private correspondence until everyone could read it"}]}]},
+	"weigh": {"title": "An Honest Weight", "giver": "bernard", "story": true, "needs": ["post"], "reward": 60, "ask": "Who is W. & M.?",
+		"offer": "Weights and Measures. The people who check that a metre is a metre! Somebody there has a jar, and the jar was full.|They left one behind. It is locked to that scale over there, and it only lets go when both sides are the same size. Cars, benches, yourself: the scale does not mind who you are. It minds how much.",
+		"stages": [{"hint": "Put exactly 5 m of things on the empty side of the scale. Add things up, then trim them with the Sizer. Or stand on it and become the right size yourself.",
+			"ways": [{"when": {"type": "story", "key": "weigh"}, "text": "Click. The jar lets go. It is empty, apart from a receipt: 'Spare key: Balloon 9.'", "next": "done", "how": "balanced a scale to the nearest hand"}]}]},
+	"attic": {"title": "Room at the Top", "giver": "bernard", "story": true, "needs": ["weigh"], "reward": 60, "ask": "Where is Balloon 9?",
+		"offer": "That hut in the sky, held up by balloons. I have been looking at it for days. I thought everybody had one.|There are no stairs. But stand on something small, make it big very quickly, and I think you will find you are somewhere else.",
+		"stages": [{"hint": "Get up to Balloon 9, 24 m above the plaza, and take the key. Stand on something small and grow it hard: it throws you upwards. Then glide. Or find your own way.",
+			"ways": [{"when": {"type": "story", "key": "key"}, "text": "A brass key. The tag says: 'For all three.'", "next": "done", "how": "reached a hut in the sky without using any stairs"}]}]},
+	"locks": {"title": "One Key, Three Locks", "giver": "bernard", "story": true, "needs": ["attic"], "reward": 80, "ask": "What does this key open?",
+		"offer": "The big blue door on the plaza. It is not attached to a building. I assumed it was art.|It has three locks. One is for a giant, one is for a person, and one is for something the size of a pea. You have one key. I expect you can see where this is going.",
+		"stages": [{"hint": "Drop the key by the blue door and resize it to fit each lock in turn: 3.6 m, 50 cm and 2 cm.",
+			"ways": [{"when": {"type": "story", "key": "open"}, "text": "Behind the door: one ledger. Two millimetres off everything, every night. Every page is signed 'A. Null'.", "next": "done", "how": "opened three locks with one key and no patience"}]}]},
 	"bank": {"title": "A Small Withdrawal", "giver": "odette", "reward": 40,
 		"offer": "I left a deed box in that bank in 1987. Could you get it back? Through the door, through the wall, I am not particular.",
 		"stages": [{"hint": "Get Odette's deed box out of the First Municipal Bank. Ask Mr. Pell, or take the whole bank.",
@@ -153,15 +179,15 @@ const ALL := {
 		"stages": [{"hint": "Shrink, enter the bank's lock, ride the pins and turn the bolt. A friend outside can keep Mr. Pell calm.",
 			"ways": [{"when": {"type": "use", "key": "lock_bolt"}, "text": "CLUNK. Outside, Mr. Pell sits down on the floor.", "next": 1, "how": "unlocked a vault by being the key"}]},
 			{"hint": "Talk to Mr. Pell.", "ways": [{"npc": "pell", "say": "It is open.", "reply": "Then I can tell you: it is empty. It has been empty since before I lost the key. Somebody withdraws a little size every night, and signs for it. A. Null.", "next": "done"}]}]},
-	"shrinkage": {"title": "Shrinkage", "giver": "ivo", "needs": ["clock"], "reward": 200,
-		"offer": "I have measured everything twice. It is not the tower. It is the city. Someone is taking a sliver off the top of everything, every single night. Find out who.",
+	"shrinkage": {"title": "The Man with the Jar", "giver": "bernard", "story": true, "needs": ["locks"], "reward": 200, "ask": "The ledger is signed 'A. Null'.",
+		"offer": "Null? I have never heard of them. But that is two millimetres off everything, every night. The whole city is getting smaller, and it has been hiding the spare in me.|Lucia keeps the pigeons' books, on the ledge across the plaza. If anybody knows where size goes, she does.",
 		"stages": [
-			{"hint": "Follow the missing size. Lucia keeps the books, Wick guards the museum, and Dr. Ampersand sold somebody a Sizer.",
+			{"hint": "Ask Lucia Grit, the pigeon who keeps the books, about A. Null. Wick at the museum and Dr. Ampersand at The Works know things too.",
 			"ways": [
 				{"npc": "lucia", "say": "Where does the total go?", "reply": "Civic Hill. Every night, same signature: A. Null, Weights and Measures. I respect the handwriting.", "next": 1},
 				{"npc": "wick", "say": "Has anyone odd been in the museum?", "reply": "Only Mr. Null, the auditor. He goes up with an empty jar and comes down with a heavy one.", "next": 1},
 				{"npc": "amper", "say": "Who bought your first Sizer?", "reply": "Chap called Null. Auditor. He asked if it came in 'city'. I laughed. He did not.", "next": 1}]},
-			{"hint": "Confront Ambrose Null, the auditor. He is on Civic Hill, beside the museum.",
+			{"hint": "Confront Ambrose Null, the auditor, on Civic Hill beside the museum. It is a long way: drive, or take the metro.",
 			"ways": [
 				{"npc": "null", "say": "You are stealing the city.", "reply": "Yes. Two millimetres a week. I am so tired. We are too heavy. You do not believe me. Then be as tall as you can, go to the top of the clock tower, and open the hatch.", "next": 2, "how": "accused an auditor of stealing the city, and he agreed"},
 				{"npc": "null", "say": "What is in the jar?", "reply": "The third floor of the Hall of Justice. They have not noticed. Please, sit. No, do not sit, you are heavy. Go and look for yourself: be a giant, by the clock tower. There is a hatch in the sky.", "next": 2, "how": "asked an auditor about his jar"}]},

@@ -19,7 +19,7 @@ func show_person(id: String) -> void:
 		model.scale = Vector3.ONE * 1.5
 		model.position = Vector3(0, 0.32, 0.2)
 	else:
-		model = Figure.new().build(Figure.look_from(c.get("look", hash(id) % 90)))
+		model = Figure.new().build(Cast.look(id))
 	model.rotation.y = 0.35
 	vp.add_child(model)
 	talk = 1.2

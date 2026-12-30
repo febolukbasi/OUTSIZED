@@ -29,11 +29,12 @@ func run() -> void:
 	r.check(w.props.audit() == 0, "the thief's jar balances (%d)" % w.props.audit())
 	Game.time += 3.0 / 24.0 * Game.DAY
 	await r.frames(3)
-	r.check(Quests.options("ivo").all(func(o: Array) -> bool: return o[0] != "shrinkage:offer"), "mystery waits for the clock quest")
+	r.check(Quests.options("bernard").all(func(o: Array) -> bool: return o[0] != "shrinkage:offer"), "the man with the jar waits for the first five chapters")
 	await _say("ivo", "clock:offer")
 	await _say("pell", "clock:0:1")
 	await _say("ivo", "clock:1:0")
-	await _say("ivo", "shrinkage:offer")
+	for q: String in Story.CHAIN.slice(0, 5): Game.flags.quests[q] = "done"
+	await _say("bernard", "shrinkage:offer")
 	r.check(Quests.stage("shrinkage") == 0, "mystery begins")
 	await _say("wick", "shrinkage:0:1")
 	await _say("null", "shrinkage:1:1")
@@ -60,6 +61,7 @@ func run() -> void:
 	r.check(w.props.spec(bank).size == h0, "the bank is itself again")
 	for e: Array in [["shrinkage:3:0", "restore"], ["shrinkage:3:2", "agree"]]:
 		Game.flags = kept.duplicate(true)
+		w.props.vault -= 20000 - Story.TRUE_MM      # Bernard is large again.
 		await _say("null", e[0])
 		r.check(Game.flags.get("ending", "") == e[1], "ending: " + e[1])
 	r.check(w.props.audit() == 0, "ledger (%d)" % w.props.audit())

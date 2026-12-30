@@ -21,6 +21,7 @@ var collect: Collect
 var skylife: SkyLife
 var button: BigButton
 var ducklings: Ducklings
+var story: Story
 var sizer: Sizer
 var started := false
 var flood := -100.0            ## Water level in the streets; spectacles raise it.
@@ -75,6 +76,9 @@ func _ready() -> void:
 	ducklings = Ducklings.new()
 	ducklings.name = "Ducklings"
 	add_child(ducklings)
+	story = Story.new()
+	story.name = "Story"
+	add_child(story)
 	bag = Bag.new()
 	add_child(bag)
 	gadgets = Gadgets.new()
@@ -286,6 +290,8 @@ func req_link(from: int, to: int, c: float) -> void:
 func actor_zapped(id: int, give: bool, c: float) -> void:
 	if id >= 600 and id < 700:
 		shows.req_zap.rpc_id(1, id, give, c)
+	elif id >= Story.MOUSE and id <= Story.SCALE:
+		story.req_zap.rpc_id(1, id, give, c)
 	else:
 		residents.req_zap.rpc_id(1, id, give, c)
 
@@ -296,6 +302,8 @@ func actor_used(id: int) -> void:
 		residents.req_met.rpc_id(1, residents.by_index(id))
 	elif id >= 600 and id < 700:
 		shows.req_use.rpc_id(1, id)
+	elif id >= Story.MOUSE and id <= Story.SCALE:
+		story.req_use.rpc_id(1, id)
 	else:
 		interiors.use(id)
 
