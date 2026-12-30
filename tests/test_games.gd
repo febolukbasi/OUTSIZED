@@ -84,6 +84,56 @@ func bowl() -> void:
 	r.check(w.shows.cur == null, "game ends")
 
 
+func golf() -> void:
+	w.shows.req_start.rpc_id(1, "golf")
+	await r.secs(1.0)
+	var g := w.shows.cur as GameGolf
+	r.check("glove" in p.gadgets, "given a club")
+	var ball: int = g.ids[1]
+	# A real swing, small then grown: the bigger ball goes further.
+	var far := []
+	for grow: bool in [false, true]:
+		var at := Vector3(38, 0.8, 76)
+		w.props.node(ball).global_position = at
+		w.props.node(ball).linear_velocity = Vector3.ZERO
+		p.teleport(at + Vector3(0, 0, 1.5))
+		p.tank_mm = 1500
+		w.props.vault -= 1500
+		if grow:
+			w.props.commit(ball, 1500, p.eye())
+			p.tank_mm -= 1000
+			await r.secs(1.0)
+		p.pitch = 0.35
+		p.yaw = -0.8
+		await r.secs(0.8)
+		at = w.props.pos_of(ball)
+		w.gadgets._next.clear()
+		w.gadgets.req_use.rpc_id(1, "glove", p.eye(), p.look(), 0, 0)
+		await r.secs(1.2)
+		far.append(w.props.pos_of(ball).distance_to(at))
+		w.props.vault += p.tank_mm
+		p.tank_mm = 0
+	r.check(far[0] > 9.0 and far[1] > far[0] * 1.2, "a grown ball flies further (%.0f m, %.0f m)" % far)
+	r.check(g.data.strokes[1] == 2, "strokes counted")
+	for hole in 3:
+		ball = g.ids[1]
+		var n := w.props.node(ball)
+		if n.spec.size > 1000:
+			n.global_position = GameGolf.HOLES[hole][1] + Vector3(0.5, 1.0, 0)
+			n.linear_velocity = Vector3.ZERO
+			await r.secs(0.6)
+			r.check(g.data.hole == hole and g.data.in_cup.is_empty(), "a big ball does not fit")
+			w.props.vault += n.spec.size - 500
+			w.props.commit(ball, 500, p.eye())
+			await r.secs(0.8)
+		if g.data.hole == hole:
+			w.props.node(ball).global_position = GameGolf.HOLES[hole][1] + Vector3(2.5, 0.8, 0)
+			w.props.node(ball).linear_velocity = Vector3.ZERO
+		r.check(await r.until(func() -> bool: return w.shows.cur == null or g.data.hole > hole, 8), "hole %d done" % (hole + 1))
+		await r.secs(0.5)
+	r.check(w.shows.cur == null and Game.flags.get("records", {}).has("Size golf"), "game ends with a record")
+
+
 func moves() -> void:
 	# Grapple up a wall, slide, surf a bus, photo mode, replay, map.
 	await r.go(Vector3(36, 0.4, 24))

@@ -15,9 +15,10 @@ const ALL := {
 	"race": ["SOFA RACE", "Two laps. Mind the buses"],
 	"joust": ["PIGEON JOUST", "Hold on to your doughnuts"],
 	"bowl": ["CAR BOWLING", "Three small cars, ten nervous pins"],
+	"golf": ["SIZE GOLF", "Grow it to go far, shrink it to fit"],
 }
 const SPECTACLES := ["cat", "flood", "toys", "suitcase", "storm", "hand", "moon", "gnomes"]
-const GAMES := ["hide", "race", "joust", "bowl"]
+const GAMES := ["hide", "race", "joust", "bowl", "golf"]
 const EVERY := 420.0          ## Seconds between spectacles when nobody starts one.
 
 var cur: Show
@@ -40,6 +41,7 @@ static func make(k: String) -> Show:
 		"race": return GameRace.new()
 		"joust": return GameJoust.new()
 		"bowl": return GameBowl.new()
+		"golf": return GameGolf.new()
 	return ShowStorm.new()
 
 

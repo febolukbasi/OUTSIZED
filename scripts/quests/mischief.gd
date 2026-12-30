@@ -1,6 +1,6 @@
 class_name Mischief
 extends Node
-## Forty things worth doing once. Nobody asks for them, nothing expires, and the list only shows a nudge until one is done.
+## Things worth doing once. Nobody asks for them, nothing expires, and the list only shows a nudge until one is done.
 
 ## id: [title, nudge, event type, conditions]. Conditions: key = value, or key_min / key_max / key_in.
 const ALL := {
@@ -40,6 +40,7 @@ const ALL := {
 	"basket": ["Free Upgrade", "Sit in somebody's balloon.", "perch", {"what": "balloon"}],
 	"kick": ["Rearranged Parking", "Kick a car out of the way while enormous.", "kick_car", {}],
 	"party": ["Compulsory Fun", "Make a street dance.", "party", {}],
+	"ace": ["Hole in One", "One swing, one marble, one cup.", "golf", {"strokes_max": 1}],
 	"throw": ["That's What Friends Are For", "Throw one.", "throw_friend", {}],
 	"zoned": ["Taller on the Inside", "Explore any tiny world completely.", "explored", {}],
 	"hatter": ["Hat Trick", "Find three hats.", "hats", {"n_min": 3}],

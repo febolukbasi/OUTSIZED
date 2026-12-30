@@ -73,7 +73,7 @@ func run() -> void:
 	r.check(Collect.found().has("cone"), "walking up to a hat takes it")
 	# Mischief: every entry can be satisfied by an event the game really sends.
 	var sent := ""
-	for f: String in ["res://scripts/player/player.gd", "res://scripts/player/players.gd", "res://scripts/world/props.gd", "res://scripts/world/interiors.gd", "res://scripts/world/traffic.gd", "res://scripts/gadgets/gadgets.gd", "res://scripts/quests/mischief.gd", "res://scripts/spectacles/shows.gd", "res://scripts/spectacles/show_hand.gd", "res://scripts/spectacles/show_moon.gd", "res://scripts/spectacles/show_gnomes.gd", "res://scripts/spectacles/show_toys.gd"]:
+	for f: String in ["res://scripts/player/player.gd", "res://scripts/player/players.gd", "res://scripts/world/props.gd", "res://scripts/world/interiors.gd", "res://scripts/world/traffic.gd", "res://scripts/gadgets/gadgets.gd", "res://scripts/quests/mischief.gd", "res://scripts/spectacles/shows.gd", "res://scripts/spectacles/show_hand.gd", "res://scripts/spectacles/show_moon.gd", "res://scripts/spectacles/show_gnomes.gd", "res://scripts/spectacles/show_toys.gd", "res://scripts/spectacles/game_golf.gd"]:
 		sent += FileAccess.get_file_as_string(f)
 	for id: String in Mischief.ALL:
 		var m: Array = Mischief.ALL[id]

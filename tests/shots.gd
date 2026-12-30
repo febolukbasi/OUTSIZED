@@ -485,3 +485,44 @@ func shot_slam() -> void:
 	own_cam(0.0, -0.1)
 	RenderingServer.render_loop_enabled = true
 	await settle(3)
+
+
+func shot_dress() -> void:
+	hour(16.5)
+	weather("clear")
+	await loaded_near(Vector3(57, 0, 57))
+	eye(Vector3(57, 60, 118), Vector3(57, 0, 52), 70)
+	await settle(3)
+	await snap("dress1")
+	Game.me().teleport(Vector3(-793, 0.5, -60))
+	await loaded_near(Vector3(-793, 0, -60))
+	eye(Vector3(-793, 2.2, -8), Vector3(-793, 6, -80), 75)
+	await settle(3)
+	await snap("dress2")
+
+
+func shot_dress3() -> void:
+	hour(21.0)
+	weather("clear")
+	Game.me().teleport(Vector3(607, 0.5, -640))
+	await loaded_near(Vector3(607, 0, -640))
+	eye(Vector3(607, 2.2, -604), Vector3(607, 7, -680), 75)
+
+
+func shot_dress4() -> void:
+	hour(11.0)
+	weather("clear")
+	var c := CityGen.PARKS[0]
+	var at := Vector3(c.x * 100 + 57, 0.5, c.y * 100 + 57)
+	Game.me().teleport(at + Vector3(0, 0, 14))
+	await loaded_near(at)
+	eye(at + Vector3(0, 1.6, 34), at + Vector3(0, 3, 0), 70)
+
+
+func shot_golf() -> void:
+	hour(16.0)
+	weather("clear")
+	await loaded_near(Vector3(57, 0, 57))
+	Game.world.shows.start("golf", [1])
+	await settle(8)
+	eye(Vector3(24, 3.0, 92), Vector3(60, 3, 52), 65)

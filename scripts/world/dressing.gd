@@ -84,7 +84,7 @@ static func mesh(kind: String) -> Mesh:
 			for i in 8:
 				var p := _sag((i + 1) / 9.0)
 				var col := Color(["ff8a5c", "ffd15c", "f3a6c0"][i % 3])
-				k.ball(p + Vector3(0, -0.45, 0), Vector3(0.34, 0.4, 0.34), col, Vector2(0.9, 0.55), 10)
+				k.ball(p + Vector3(0, -0.45, 0), Vector3(0.34, 0.4, 0.34), col, Vector2(0.9, 1.7), 10)
 				for sy: int in [-1, 1]: k.box(p + Vector3(0, -0.45 + sy * 0.4, 0), Vector3(0.26, 0.07, 0.26), Color(0.25, 0.2, 0.3), flat)
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, k.arrays())
