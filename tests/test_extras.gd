@@ -10,6 +10,7 @@ func run() -> void:
 	r.check(await r.ready_world(), "world loads")
 	w = Game.world
 	p = Game.me()
+	await ducklings()
 	await button()
 
 
@@ -66,3 +67,29 @@ func button() -> void:
 	b.play_prank("head", p)
 	r.check(w.props.audit() == 0, "ledger")
 	r.check(Mischief.done().has("button2"), "mischief noted")
+
+
+func ducklings() -> void:
+	var k := w.ducklings
+	r.check(k.spots.size() == 12, "twelve hiding places")
+	r.check(w.city.dormant_in(AABB(Ducklings.POOL - Vector3(3, 0, 4), Vector3(6, 3, 7)), 5).is_empty(), "the pool is clear")
+	for i in 12:
+		await r.go(k.spots[i] + Vector3(0.5, 0.3, 0.5))
+		var ok: bool = await r.until(func() -> bool: return k.follow.has(i), 3.0)
+		r.check(ok, "%s found at %s" % [Ducklings.NAMES[i], k.spots[i]])
+		if i == 0:
+			r.press("fwd")
+			await r.secs(2.0)
+			r.press("fwd", false)
+			r.check(k.nodes[0].position.distance_to(p.global_position) < 3.5, "and follows (%.1f m behind)" % k.nodes[0].position.distance_to(p.global_position))
+		if i == 5:
+			p.teleport(Ducklings.POOL + Vector3(4, 0.3, 0))
+			await r.secs(1.0)
+			r.check(Ducklings.home().size() == 6, "six home")
+	var coins := p.coins
+	p.teleport(Ducklings.POOL + Vector3(4, 0.3, 0))
+	await r.secs(1.0)
+	r.check(Ducklings.home().size() == 12 and k.follow.is_empty(), "all twelve home")
+	r.check(p.coins >= coins + 150, "reward")
+	r.check(Mischief.done().has("ducklings"), "noted")
+	r.check(Ducklings.walk(0.0).distance_to(Ducklings.POOL) < 0.1 and Ducklings.walk(Ducklings.walk_length()).distance_to(Ducklings.POOL) < 0.1, "walks start and end at home")

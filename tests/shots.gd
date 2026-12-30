@@ -601,7 +601,11 @@ func shot_dominoes() -> void:
 func shot_ball() -> void:
 	Game.me().teleport(Vector3(50, 0.5, 72))
 	await settle(8)
-	var g := _show("ball", 16.5) as GameBall
+	hour(16.5)
+	weather("clear")
+	Game.world.shows.start("ball", [1])
+	Game.world.set_physics_process(true)
+	var g := Game.world.shows.cur as GameBall
 	await settle(3)
 	var p := Game.me()
 	for i in 46:
@@ -613,11 +617,39 @@ func shot_ball() -> void:
 		if best == Vector3.INF: break
 		p.teleport(Vector3(best.x, 0.3, best.z))
 		p.rotation = Vector3.ZERO
+		(p.ride_vis.get_child(0) as Node3D).basis = Basis(Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5).normalized(), randf() * TAU)
 		g._wait = 0.0
 		g._gather(p)
 		await get_tree().physics_frame
 	p.teleport(Vector3(72, 0.2, 50))
 	await settle(6)
+	print("BALL ", Game.world.props.spec(g.balls[1]).size, " ", g.eaten.size(), " ", p.mode, " ", p.global_position)
 	var r: float = Game.world.props.spec(g.balls[1]).size / 1000.0
 	eye(p.global_position + Vector3(r * 1.3, r * 0.9, r * 2.0), p.global_position + Vector3.UP * r * 0.65, 65)
 	await settle(3)
+
+
+func shot_ducklings() -> void:
+	hour(17.6)
+	weather("clear")
+	var k := Game.world.ducklings
+	Game.me().teleport(Vector3(70, 0.3, 74))
+	await settle(14)
+	for i in 6: k.follow[i] = 1
+	var t := []
+	for i in 40: t.append(Vector3(70, 0.15, 74) + Vector3(-0.3 * i, 0, 0.5 * sin(i * 0.3)))
+	k.trail[1] = t
+	Game.me().yaw = -PI / 2
+	await settle(14)
+	eye(Vector3(69.4, 0.9, 77.4), Vector3(68.6, 0.75, 74), 60)
+	await settle(2)
+	await snap("ducklings1")
+	k.follow.clear()
+	var h := {}
+	for i in 12: h[i] = true
+	Game.flags["ducklings"] = h
+	Game.time = 7000.0 - fmod(7000.0, Ducklings.REST + (Ducklings.walk_length() + 9.6) / Ducklings.PACE) + 30.0
+	Game.me().teleport(Vector3(40, 0.3, 76))
+	await settle(20)
+	var at := Ducklings.walk(fmod(Game.time, Ducklings.REST + (Ducklings.walk_length() + 9.6) / Ducklings.PACE) * Ducklings.PACE - 3.0)
+	eye(at + (at - Vector3(57, 0, 57)).normalized() * 6.5 + Vector3.UP * 1.5, at + Vector3.UP * 0.5, 60)

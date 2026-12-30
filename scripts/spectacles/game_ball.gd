@@ -165,7 +165,7 @@ func glue(who: int, kind: String, v: int, dims: Vector3, mm: int, at: Vector3, b
 	var up := dir if dir.length() > 0.1 else Vector3.UP
 	var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.BACK).normalized()
 	mi.basis = Basis(side, up, side.cross(up).normalized()) * Basis(Vector3.UP, randf() * TAU) * Basis(Vector3.RIGHT, randf_range(-0.5, 0.5))
-	var list: Array = stuck.get(who, [])
+	var list: Array = stuck.get(who, []).filter(func(q: Array) -> bool: return is_instance_valid(q[0]))
 	list.append([mi, mm / 1000.0 / (PropDefs.base_mm(dims) / 1000.0), up, minf(dims.y * mm / PropDefs.base_mm(dims), mm) / 1000.0])
 	while list.size() > 70:
 		(list.pop_front()[0] as Node).queue_free()
@@ -175,11 +175,12 @@ func glue(who: int, kind: String, v: int, dims: Vector3, mm: int, at: Vector3, b
 
 func _place(q: Array, ball: float) -> void:
 	var mi: MeshInstance3D = q[0]
-	mi.basis = mi.basis.orthonormalized().scaled(Vector3.ONE * q[1] / ball)
-	mi.position = q[2] * (0.46 + q[3] / ball * 0.22)
+	mi.basis = mi.basis.orthonormalized().scaled(Vector3.ONE * q[1] * 1.25 / ball)
+	mi.position = q[2] * (0.46 + q[3] / ball * 0.4)
 
 
 func _refit(who: int, ball: float) -> void:
+	stuck[who] = stuck.get(who, []).filter(func(q: Array) -> bool: return is_instance_valid(q[0]))
 	for q: Array in stuck.get(who, []):
 		_place(q, ball)
 

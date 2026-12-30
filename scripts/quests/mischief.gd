@@ -45,6 +45,8 @@ const ALL := {
 	"tiles": ["One Thing Leads to Another", "Fix eighteen dominoes. Then don't.", "show_end", {"show": "dominoes", "won": true}],
 	"ball": ["Roll With It", "Make a sticky ball bigger than five metres.", "sticky", {"size_min": 5000}],
 	"ball2": ["Everything, Please", "Make a sticky ball bigger than twenty metres.", "sticky", {"size_min": 20000}],
+	"duckling": ["Something Is Following You", "Listen for worried squeaking near benches and trees.", "ducklings", {"n_min": 1}],
+	"ducklings": ["All Twelve", "Bring every duckling home to the paddling pool.", "ducklings", {"n_min": 12}],
 	"button": ["Asked Nicely", "There is a sign on the plaza. Ignore it.", "button", {}],
 	"button2": ["Cannot Be Trusted", "Ignore it nine times.", "button", {"n_min": 9}],
 	"ace": ["Hole in One", "One swing, one marble, one cup.", "golf", {"strokes_max": 1}],

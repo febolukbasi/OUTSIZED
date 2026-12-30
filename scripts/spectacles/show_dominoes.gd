@@ -74,7 +74,12 @@ func host_begin() -> void:
 	for id: int in Game.world.city.dormant_in(AABB(Vector3(-1, -1, 15), Vector3(16, 5, 100)), 80):
 		if Game.world.props.spec(id).kind in ["car", "taxi", "van", "bus"]:
 			cars.append(id)
-			Game.world.props.take(id, 0, Props.GADGET)
+	var tr := Game.world.traffic
+	for i in Traffic.LOOPS * Traffic.PER:
+		var o := tr.car_xf(i, tr.clock()).origin
+		if not tr.gone.has(i) and o.x > -1.0 and o.x < 15.0 and o.z > 15.0 and o.z < 116.0:
+			cars.append(Props.TRAFFIC | i)
+	for id in cars: Game.world.props.take(id, 0, Props.GADGET)
 
 
 func right(i: int) -> bool:

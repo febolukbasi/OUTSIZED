@@ -915,6 +915,8 @@ func seat_pos(i: int) -> Vector3:
 # --- Looks ---------------------------------------------------------------------------
 
 func refresh_ride() -> void:
+	if ride_vis and ride().get("kind", "") == "stickyball" and ride_vis.get_meta("id", 0) == ride_id:
+		return      # It only grew. Keep what is stuck to it.
 	if ride_vis:
 		ride_vis.queue_free()
 		ride_vis = null
@@ -922,6 +924,7 @@ func refresh_ride() -> void:
 		return
 	var sp := ride()
 	ride_vis = Node3D.new()
+	ride_vis.set_meta("id", ride_id)
 	var mi := MeshInstance3D.new()
 	if DisplayServer.get_name() != "headless":
 		mi.mesh = PropDefs.mesh(sp.kind, sp.v, sp.dims)

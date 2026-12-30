@@ -161,3 +161,4 @@ func _taken(id: String, at: Vector3) -> void:
 
 static func journal(bag: Bag, v: Control) -> void:
 	bag._bar(v, "Hats", found().size(), Hats.HATS.size())
+	bag._bar(v, "Ducklings home", Ducklings.home().size(), Ducklings.COUNT)

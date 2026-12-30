@@ -249,6 +249,8 @@ func interact() -> void:
 
 
 func hint() -> String:
+	if player.mode == Player.M.DRIVE and player.ride().get("kind", "") == "stickyball":
+		return "[Space] Hop   [Ctrl] Drift"
 	if player.mode == Player.M.DRIVE:
 		return "[E] Get out   [Ctrl] Drift   [H] Horn"
 	if player.passenger_of != 0:
