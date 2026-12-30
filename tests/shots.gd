@@ -190,3 +190,23 @@ func shot_talk() -> void:
 	Game.world.hud.dialogue.open("bex")
 	eye(at + Vector3(1.0, 1.7, 2.6), at + Vector3(0, 1.2, 0), 60)
 	await settle(4)
+
+
+## Args: --shot=zone --zones=fridge,carpet  renders tiny worlds into one contact sheet each.
+func shot_zone() -> void:
+	var at := {"fridge": [Vector3(-40, 30, 50), Vector3(6, 22, -10)], "carpet": [Vector3(8, 7, 70), Vector3(-14, 7, 20)], "arcade": [Vector3(30, 14, 52), Vector3(-4, 26, -4)],
+		"piano": [Vector3(-66, 16, 27), Vector3(0, 8, -2)], "vending": [Vector3(24, 74, 24), Vector3(-6, 70, -14)], "pipe": [Vector3(-6, 12, 90), Vector3(3, 6, 20)],
+		"cake": [Vector3(24, 12, 28), Vector3(-6, 4, -12)], "suitcase": [Vector3(14, 16, 52), Vector3(-6, 10, -10)], "lock": [Vector3(-64, 22, 10), Vector3(10, 24, -2)],
+		"shoebox": [Vector3(30, 18, 26), Vector3(-8, 6, -8)], "shelf": [Vector3(60, 34, 110), Vector3(-10, 14, 0)], "shelf2": [Vector3(-40, 60, -90), Vector3(-30, 10, 200)]}
+	var w := Game.world
+	size_player(60)
+	for zz: String in String(Game.args.zones).split(","):
+		var z := zz.trim_suffix("2")
+		if z == "shelf":
+			size_player(36000)
+		w.interiors.send(Game.me(), z)
+		await settle(12)
+		var o: Vector3 = Zones.ALL[z].at
+		eye(o + at[zz][0], o + at[zz][1], 68)
+		await settle(3)
+		await snap("z_" + zz, 5)

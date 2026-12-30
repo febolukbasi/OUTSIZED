@@ -192,6 +192,7 @@ func _process(d: float) -> void:
 		Game.world.interiors.light(env, sun, moon)
 	else:
 		env.background_mode = Environment.BG_SKY
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	var c := get_viewport().get_camera_3d()
 	if c == null:
 		return

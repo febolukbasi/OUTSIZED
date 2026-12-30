@@ -15,7 +15,7 @@ const ALL := {
 	"suitcase": {"at": Vector3(3000, -1000, 1000), "mag": 30.0, "title": "LUGGAGE DISTRICT", "sub": "Formerly Pocket Street"},
 	"lock": {"at": Vector3(0, -1000, 2000), "mag": 30.0, "title": "THE LOCK", "sub": "Five pins, one of them rude"},
 	"shoebox": {"at": Vector3(1000, -1000, 2000), "mag": 30.0, "title": "THE SHOEBOX", "sub": "Home"},
-	"shelf": {"at": Vector3(2000, -1000, 2000), "mag": 1.0, "title": "THE SHELF", "sub": "Outside"},
+	"shelf": {"at": Vector3(2000, -1000, 2000), "mag": 0.05, "title": "THE SHELF", "sub": "Outside"},
 }
 
 

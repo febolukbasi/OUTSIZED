@@ -88,12 +88,21 @@ static func options(npc: String) -> Array:
 	return out
 
 
+func _beside(p: Player, npc: String) -> bool:
+	if Cast.ALL.has(npc):
+		return p.city_pos().distance_to(Game.world.residents.pos(npc)) < p.reach() + 20.0
+	for th: Dictionary in Game.world.interiors.things.values():
+		if th.key == npc:
+			return p.global_position.distance_to(th.pos) < p.reach() + 20.0
+	return false
+
+
 @rpc("any_peer", "call_local", "reliable")
 func req_choice(npc: String, key: String) -> void:
-	if not Net.is_host() or not Cast.ALL.has(npc):
+	if not Net.is_host():
 		return
 	var p := Game.world.players.get_player(Net.sender())
-	if p == null or p.city_pos().distance_to(Game.world.residents.pos(npc)) > p.reach() + 20.0:
+	if p == null or not _beside(p, npc):
 		return
 	var k := key.split(":")
 	var valid := false

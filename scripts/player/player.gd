@@ -210,7 +210,7 @@ func _tell(t: String) -> void:
 
 ## Host: change this player's size by moving size to or from `bank` (a player whose tank pays or receives).
 func host_resize(target: int, bank: Player) -> void:
-	target = clampi(target, MIN_MM, MAX_MM)
+	target = clampi(target, MIN_MM if Zones.at(global_position) != "shelf" else 12000, MAX_MM)
 	if target > size_mm:
 		target = mini(target, size_mm + bank.tank_mm)
 		target = _headroom(target)

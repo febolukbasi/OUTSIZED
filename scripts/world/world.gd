@@ -114,11 +114,13 @@ func water_y(p: Vector3) -> float:
 	return flood
 
 
-func interiors_water(_p: Vector3) -> float:
-	return -INF
+func interiors_water(p: Vector3) -> float:
+	return interiors.water_at(p)
 
 
 func current_at(p: Vector3) -> Vector3:
+	if p.y < Zones.DEPTH + 300.0:
+		return interiors.flow_at(p)
 	if flood > 0.2 and p.y > -10.0:
 		# The flood runs downhill to the harbour, along the streets.
 		var lane := fposmod(p.x, 100.0) < 14.0
@@ -235,18 +237,20 @@ func actor_zapped(id: int, give: bool, c: float) -> void:
 func actor_used(id: int) -> void:
 	if residents.by_index(id) != "":
 		hud.dialogue.open(residents.by_index(id))
+	else:
+		interiors.use(id)
 
 
 func use_gadget(_aim: Dictionary) -> void:
 	pass
 
 
-func try_door(_p: Player) -> bool:
-	return false
+func try_door(p: Player) -> bool:
+	return interiors.try_door(p, sizer.aim)
 
 
-func door_hint(_p: Player) -> String:
-	return ""
+func door_hint(p: Player) -> String:
+	return interiors.hint(p, sizer.aim)
 
 
 # --- Opening ---------------------------------------------------------------------------

@@ -263,7 +263,7 @@ func hint() -> String:
 	if door != "":
 		return door
 	match aim.get("type", ""):
-		"actor": return "[E] Talk"
+		"actor": return "[E] " + str(Game.world.interiors.things.get(aim.id, {}).get("hint", "Talk"))
 		"player": return "[E] Board   [F] Pocket"
 		"prop":
 			var a := []

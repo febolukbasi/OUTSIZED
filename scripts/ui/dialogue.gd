@@ -3,6 +3,7 @@ extends PanelContainer
 ## Conversation box. Number keys or clicks choose; walking away ends it.
 
 var npc := ""
+var simple := {}
 var text_l: Label
 var box: VBoxContainer
 var opts: Array = []
@@ -32,10 +33,17 @@ func open(id: String) -> void:
 		Sfx.play("coo", r.pos(id), 0, 1.0, 12)
 
 
+## Someone who only has things to say.
+func open_simple(title: String, line: String, key: String) -> void:
+	npc = ""
+	simple = {"name": title, "at": Game.me().global_position, "key": key}
+	_show(line)
+
+
 func _show(line: String) -> void:
 	for ch in box.get_children():
 		ch.queue_free()
-	var c: Dictionary = Cast.ALL[npc]
+	var c: Dictionary = Cast.ALL[npc] if npc != "" else {"name": simple.name, "job": "", "rel": {}}
 	var n := Hud.label(26, Hud.ACCENT)
 	n.text = "%s   " % c.name
 	box.add_child(n)
@@ -47,7 +55,7 @@ func _show(line: String) -> void:
 	text_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text_l.custom_minimum_size.x = 820
 	box.add_child(text_l)
-	opts = Quests.options(npc)
+	opts = Quests.options(npc if npc != "" else simple.key)
 	for q: String in QuestData.ALL:
 		if QuestData.ALL[q].giver == npc and str(Quests.stage(q)) == "done" and not _asked.has(npc + "s"):
 			opts.append(["secret", "Tell me something true."])
@@ -83,7 +91,7 @@ func choose(i: int) -> void:
 	else:
 		var a := k.split(":")
 		var reply: String = QuestData.ALL[a[0]].offer if a[1] == "offer" else QuestData.ALL[a[0]].stages[int(a[1])].ways[int(a[2])].reply
-		Game.world.quests.req_choice.rpc_id(1, npc, k)
+		Game.world.quests.req_choice.rpc_id(1, npc if npc != "" else simple.key, k)
 		await get_tree().create_timer(0.12).timeout
 		if visible:
 			_show(reply)
@@ -103,5 +111,5 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _process(_d: float) -> void:
 	var p := Game.me()
-	if visible and (p == null or p.global_position.distance_to(Game.world.residents.pos(npc)) > p.reach() * 0.6 + 6.0):
+	if visible and (p == null or p.global_position.distance_to(Game.world.residents.pos(npc) if npc != "" else simple.at) > p.reach() * 0.6 + 6.0):
 		close()
