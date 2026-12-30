@@ -293,6 +293,9 @@ static func _car(k: MeshKit, w: float, h: float, l: float, taxi: bool) -> void:
 	k.box(Vector3(0, 0.34, 0), Vector3(w * 0.96, 0.16, l * 0.56), DARK, Vector2(0.9, 0), 0.03)
 	k.box(Vector3(0, 0.5, l * 0.497), Vector3(0.5, 0.12, 0.02), Color(0.85, 0.83, 0.75))
 	_wheels(k, w, [-l * 0.31, l * 0.31], 0.32)
+	for sx: int in [-1, 1]:
+		for z: float in [-l * 0.16, l * 0.07, l * 0.25]: k.box(Vector3(sx * (hw + 0.002), 0.62, z), Vector3(0.012, 0.5, 0.022), Color(0.25, 0.22, 0.24))
+	for i in 4: k.box(Vector3(0, 0.44 + i * 0.05, -l * 0.492), Vector3(w * 0.4, 0.018, 0.05), DARK)
 	if taxi:
 		k.box(Vector3(0, h + 0.09, l * 0.06), Vector3(0.62, 0.15, 0.2), Color(1, 0.85, 0.5), Vector2(0.3, 1.5), 0.04)
 		k.box(Vector3(0, 0.8, 0), Vector3(w * 1.005, 0.09, l * 0.5), DARK)

@@ -37,6 +37,11 @@ func build(l: Dictionary) -> Figure:
 	_part(hips, k)
 	k = MeshKit.new()
 	k.loft([[Vector3(0, -0.22, 0), 0.2 * b, 0.16 * b], [Vector3(0, -0.05, 0), 0.25 * b, 0.2 * b], [Vector3(0, 0.2, 0), 0.24, 0.18], [Vector3(0, 0.4, 0), 0.19, 0.15], [Vector3(0, 0.5, 0), 0.09, 0.08]], coat, cm, 18)
+	k.lathe(Vector3(0, -0.2, 0), [Vector2(0.215 * b, -0.025), Vector2(0.225 * b, 0.025)], tr.darkened(0.35), cm, 18)
+	for i in 3:
+		k.ball(Vector3(0, 0.02 + i * 0.12, -0.19 + i * 0.006 - 0.02 * maxf(b - 1.0, 0.0) * (3 - i) * 2.0), Vector3.ONE * 0.017, coat.lightened(0.5), cm, 8)
+	for sx: int in [-1, 1]:
+		k.box(Vector3(sx * 0.12, -0.04, -0.185 * b), Vector3(0.09, 0.02, 0.03), coat.darkened(0.25), cm, 0.006)
 	k.lathe(Vector3(0, 0.44, 0), [Vector2(0.13, -0.02), Vector2(0.17, 0.03), Vector2(0.12, 0.09)], l.scarf, Vector2(1, 0), 14)
 	_part(chest, k)
 	k = MeshKit.new()
@@ -45,6 +50,9 @@ func build(l: Dictionary) -> Figure:
 		# Googly, and never quite looking the same way.
 		k.ball(Vector3(sx * 0.072, 0.2, -0.145), Vector3.ONE * (0.058 if sx > 0 else 0.05), Color.WHITE, cm, 14)
 		k.ball(Vector3(sx * 0.066, 0.195 + sx * 0.008, -0.193), Vector3.ONE * 0.024, Color(0.03, 0.03, 0.04), cm, 10)
+		k.at(Vector3(sx * 0.072, 0.274, -0.155), Vector3(0, 0, sx * -9)).box(Vector3.ZERO, Vector3(0.07, 0.016, 0.03), l.hair, cm, 0.006).home()
+		k.ball(Vector3(sx * 0.18, 0.17, 0.0), Vector3(0.025, 0.042, 0.032), skin * 0.95, cm, 8)
+	k.ball(Vector3(0, 0.145, -0.185), Vector3(0.026, 0.024, 0.03), skin * 0.93, cm, 10)
 	k.box(Vector3(0, 0.095, -0.165), Vector3(0.06, 0.014, 0.02), skin * 0.5, cm, 0.005)
 	head.scale = Vector3.ONE * 1.3
 	var hc: Color = l.hair

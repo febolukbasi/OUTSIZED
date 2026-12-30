@@ -13,6 +13,8 @@ void fragment() {
 	vec3 col;
 	if (kind < 0.5) {
 		col = vec3(0.13, 0.14, 0.17);
+		float near_ = 1.0 - smoothstep(20.0, 60.0, length(VERTEX));
+		col *= 1.0 - 0.1 * step(0.62, texture(noise_tex, p * 0.02).r) * near_; // repair patches
 		vec2 q = mod(p, 100.0);
 		bool rx = q.x < 14.0, rz = q.y < 14.0;
 		if (rx != rz) {
@@ -25,11 +27,21 @@ void fragment() {
 		}
 	} else if (kind > 1.5 && kind < 2.5) {
 		col = mix(vec3(0.2, 0.4, 0.13), vec3(0.24, 0.46, 0.16), step(0.5, texture(noise_tex, p * 0.012).r));
+		col *= 1.0 + 0.16 * step(0.86, texture(noise_tex, p * 0.35).b); // tufts
 	} else {
 		float sz = kind > 2.5 ? 4.0 : 2.0;
 		vec2 t = floor(p / sz);
 		col = kind > 2.5 ? vec3(0.56, 0.47, 0.36) : vec3(0.46, 0.45, 0.42);
 		col *= 1.0 - 0.06 * mod(t.x + t.y, 2.0);
+		vec2 e = 0.5 - abs(fract(p / sz) - 0.5);
+		vec2 ew = fwidth(p / sz);
+		float seam = 1.0 - smoothstep(0.012, 0.012 + max(ew.x, ew.y), min(e.x, e.y));
+		col *= 1.0 - 0.16 * seam * (1.0 - smoothstep(20.0, 60.0, length(VERTEX)));
+		if (kind < 1.5) {
+			vec2 k = mod(p, 100.0);
+			float kerb = step(min(min(k.x, k.y) - 14.0, 100.0 - max(k.x, k.y)), 0.3);
+			col = mix(col, vec3(0.62, 0.61, 0.57), kerb);
+		}
 	}
 	ALBEDO = col * (1.0 - 0.22 * g_wet);
 	ROUGHNESS = 1.0;

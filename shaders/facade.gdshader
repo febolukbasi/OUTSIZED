@@ -34,9 +34,29 @@ void fragment() {
 		float fw = fwidth(w.x / cell.x) + fwidth(w.y / cell.y);
 		float win = 1.0 - smoothstep(-fw * 0.5, fw * 0.5, d);
 		float frame = (1.0 - smoothstep(-fw * 0.5, fw * 0.5, d - 0.035)) - win;
+		// A little detail, faded out with distance so the skyline stays calm.
+		float near_ = 1.0 - smoothstep(45.0, 120.0, length(VERTEX));
+		vec2 f = fract(w / cell);
+		if (style < 0.5) {
+			vec2 b = w / vec2(0.62, 0.26); b.x += mod(floor(b.y), 2.0) * 0.5;
+			vec2 bf = abs(fract(b) - 0.5);
+			float brick = step(0.955, h21(floor(b) + seed * 5.0)) * step(bf.x, 0.44) * step(bf.y, 0.38);
+			col *= 1.0 - 0.13 * brick * near_;
+		} else {
+			col *= 1.0 - 0.1 * step(0.985, f.y) * near_;
+		}
+		float sill = step(abs(f.x - 0.5), 0.29) * step(abs(f.y - 0.185), 0.018);
+		col = mix(col, min(col * 1.35, vec3(0.9)), sill);
+		col *= 1.0 - 0.16 * step(abs(f.x - 0.5), 0.28) * step(abs(f.y - 0.15), 0.014) * near_;
+		float r = h21(id * 1.7 + seed * 3.0);
 		float on = step(0.72, h21(id + seed * 17.0)) * g_night;
 		col = mix(col, min(col * 1.35, vec3(0.9)), frame);
 		col = mix(col, mix(vec3(0.27, 0.42, 0.5), vec3(0.08, 0.12, 0.2), g_night), win);
+		float pane = max(step(abs(f.x - 0.5), 0.011), step(abs(f.y - 0.58), 0.01));
+		float drape = step(0.55, r) * step(0.13 + 0.05 * sin(f.y * 9.0), abs(f.x - 0.5));
+		float blind = step(r, 0.18) * step(0.62, f.y);
+		col = mix(col, mix(vec3(0.75, 0.5, 0.42), vec3(0.8, 0.76, 0.62), h21(id + 4.0)) * mix(1.0, 0.35, g_night), win * max(drape, blind) * 0.8);
+		col = mix(col, vec3(0.85, 0.83, 0.76) * mix(1.0, 0.4, g_night), win * pane * near_);
 		emi = vec3(1.0, 0.72, 0.38) * win * on * 0.75;
 	}
 	ALBEDO = col; ROUGHNESS = 1.0;
