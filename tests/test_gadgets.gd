@@ -138,6 +138,20 @@ func run() -> void:
 	await _use("tent", 0, p.global_position + Vector3(6, 0, 0))
 	for g: String in ["confetti", "pulse", "magnet"]:
 		await _use(g)
+	# Spring glove, balloons, disco.
+	var bin: Dictionary = w.props.spawn("tire", Transform3D(Basis(), p.global_position + p.forward() * 2.0 + Vector3.UP * 0.5))
+	await r.frames(5)
+	await _use("glove", bin.id)
+	await r.frames(4)
+	r.check(w.props.node(bin.id).linear_velocity.length() > 15.0, "the spring glove punches (%.0f m/s)" % w.props.node(bin.id).linear_velocity.length())
+	var hut: Dictionary = w.props.spawn("pizzeria", Transform3D(Basis(), p.global_position + Vector3(9, 3, 0)), 4000)
+	await r.secs(0.6)
+	await _use("balloon", hut.id)
+	var y0: float = w.props.pos_of(hut.id).y
+	await r.secs(4.0)
+	r.check(w.props.pos_of(hut.id).y > y0 + 4.0, "a small pizzeria floats away (%.1f m up)" % (w.props.pos_of(hut.id).y - y0))
+	await _use("disco")
+	r.check(Party.at(p.global_position), "the disco ball calls a party")
 	p.gadget = "laser"
 	gd.req_dot.rpc_id(1, p.global_position + Vector3(3, 0, 0))
 	await r.frames(2)

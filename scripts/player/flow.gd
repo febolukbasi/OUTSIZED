@@ -36,7 +36,7 @@ func _process(d: float) -> void:
 		if done.t <= 0.0: done = {}
 	var p := player
 	# Standing on a moving bus counts as style.
-	if p._plat is AnimatableBody3D and p._plat_v.length() > 3.0:
+	if is_instance_valid(p._plat) and p._plat is AnimatableBody3D and p._plat_v.length() > 3.0:
 		_surf += d
 		if _surf > 2.0:
 			_surf = -4.0

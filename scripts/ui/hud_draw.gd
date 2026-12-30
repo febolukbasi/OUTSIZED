@@ -88,7 +88,7 @@ func _flow(f: Flow) -> void:
 		_text(at, str(f.score), fs, Ui.YELLOW, 2, _fat, 12)
 		_text(at + Vector2(0, 32), "x%d" % f.mult, 28, Ui.ORANGE.lightened(0.15), 2, _fat, 9)
 		for i in mini(4, f.names.size()):
-			_text(at + Vector2(0, 66 + i * 25), f.names[f.names.size() - 1 - i], 21, Color(Hud.INK, 1.0 - i * 0.24), 2)
+			_text(at + Vector2(0, 66 + i * 25), f.names[f.names.size() - 1 - i], 21, Color(Hud.INK, 1.0 - i * 0.18), 2)
 		if f.calm > 0.0:
 			draw_rect(Rect2(at + Vector2(-90 * (1.0 - f.calm / 1.1), 42), Vector2(90 * (1.0 - f.calm / 1.1), 4)), Hud.INK)
 	elif not f.done.is_empty():

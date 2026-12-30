@@ -151,6 +151,8 @@ func _process(d: float) -> void:
 			var look := clampf((p.eye().y - at.y - sz) * 0.12, -0.6, 1.0) if near else 0.0
 			(n.model as Figure).shadows(p.city_pos().distance_to(at) < 22.0 + p.h() * 2.0)
 			(n.model as Figure).animate(d, st[1] * PACE / 1.2, "walk", Game.time + n.yaw, look)
+			if Party.at(at):
+				Party.pose(n.model, Game.time + n.yaw * 0.1)
 		else:
 			n.model.scale = Vector3.ONE * n.shown / 0.93
 			(n.model as Critters.Pigeon).animate(d, false, st[1], 1.0 / maxf(sqrt(n.shown * 3.0), 0.5))

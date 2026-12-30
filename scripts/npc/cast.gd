@@ -175,6 +175,13 @@ const MEMORY := {
 	"pocket": ["{who} put a {what} in a pocket. An entire {what}.", "I looked away, and {who} had the {what}."],
 	"stomp": ["{who} went by earlier. All of {who}. My tea is still moving.", "I felt {who} before I saw them."],
 	"smash": ["Somebody broke a {what}. I did not see who. I saw everything else."],
+	"slam": ["{who} sat on the ground so hard that the ground noticed.", "{what}, all in the air at once. {who} seemed pleased."],
+	"high_five": ["{who} high-fived a hand the size of a house. It seemed mutual."],
+	"moon_off": ["{who} turned the moon off. I was reading."],
+	"gnomed": ["A gnome robbed {who}. We do not discuss the gnomes."],
+	"hat": ["{who} found a hat. I have known about that hat for years."],
+	"float": ["{who} sent a {what} up on balloons. It has not written."],
+	"party": ["{who} brought a mirrored ball. My knees will never forgive it. I will."],
 	"crash": ["{who} drives with great confidence."],
 	"kick_car": ["{who} kicked a car. It was parked in the air when I last saw it."],
 }

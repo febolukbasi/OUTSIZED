@@ -57,7 +57,7 @@ func joust() -> void:
 	r.check(p.global_position.y > 4.0, "pigeon carries an adult (%.1f)" % p.global_position.y)
 	r.press("jump", false)
 	r.press("fwd", false)
-	for i in 12:
+	for i in 30:
 		if w.shows.cur == null: break
 		p.teleport(w.props.pos_of(g.rings[0]) - Vector3.UP * 0.8)
 		await r.frames(4)
@@ -132,6 +132,17 @@ func moves() -> void:
 	var c0 := car.global_position
 	await r.secs(5.0)
 	r.check(p.global_position.distance_to(car.global_position) < 6.0, "riding the metro (train moved %.0f m, %.1f m from it)" % [c0.distance_to(car.global_position), p.global_position.distance_to(car.global_position)])
+	# The airship deck, and a balloon basket.
+	await r.go(w.skylife.ship.global_position + Vector3(0, 9, 0))
+	p.teleport(w.skylife.ship.global_transform * Vector3(0, -7.4, 1))
+	print("heights ", w.skylife.ship_y, " ", w.skylife.whale_y, " ", w.skylife.lift)
+	await r.secs(2.0)
+	var l := w.skylife.ship.global_transform.affine_inverse() * p.global_position
+	r.check(l.length() < 9.0 and l.y > -8.6, "riding the airship (%s)" % l)
+	await r.go(w.skylife.balloons[0].global_position + Vector3(0, 20, 0))
+	p.teleport(w.skylife.balloons[0].global_transform * Vector3(0, 0.5, 0))
+	await r.secs(3.0)
+	r.check(p.global_position.distance_to(w.skylife.balloons[0].global_position) < 3.0, "riding a balloon")
 	var tools: CamTools = null
 	for c in w.get_children():
 		if c is CamTools: tools = c

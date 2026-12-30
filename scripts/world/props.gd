@@ -424,6 +424,8 @@ func _physics_process(d: float) -> void:
 		if n.freeze or n.sleeping:
 			continue
 		_buoy(n)
+		if "balloon" in n.spec.get("mods", []):
+			_float(n)
 		if n.global_position.y < Zones.DEPTH - 260.0 or (n.global_position.y < -40.0 and n.global_position.y > Zones.DEPTH + 300.0):
 			lost_and_found(id)
 			break
@@ -445,6 +447,19 @@ func _buoy(n: Prop) -> void:
 		n.angular_velocity *= 1.0 - 0.06 * f
 		n.apply_torque(n.global_basis.y.cross(Vector3.UP) * n.mass * e.length() * 4.0 * f)
 		n.apply_central_force(Game.world.current_at(n.global_position) * n.mass * f)
+
+
+## Balloons rise until they are bored, about four storeys up, then hang there drifting.
+func _float(n: Prop) -> void:
+	n.sleeping = false
+	var p := n.global_position
+	var top := (26.0 if p.y > -40.0 else Zones.DEPTH + 40.0) + absi(n.id % 9)
+	var want := clampf((top - p.y) * 0.35, -1.5, 2.6)
+	var g := 9.8 * Game.world.grav
+	n.apply_central_force(Vector3(sin(Game.time * 0.2 + n.id) * 0.35, g + (want - n.linear_velocity.y) * 2.2, cos(Game.time * 0.17 + n.id) * 0.35) * n.mass)
+	n.apply_torque(n.global_basis.y.cross(Vector3.UP) * n.mass * n.extents().length() * 2.0)
+	n.linear_velocity *= 0.995
+	n.angular_velocity *= 0.97
 
 
 ## Important objects can never be lost: they turn up at the Lost and Found by the phone box.

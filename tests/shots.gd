@@ -47,6 +47,8 @@ func snap(n: String, wait := 9) -> void:
 
 
 func hour(h: float, day := 3) -> void:
+	Game.world.quests._news_day = day + 1
+	Game.world.hud.news.visible = false
 	Game.time = (day + h / 24.0) * Game.DAY
 
 
@@ -273,6 +275,8 @@ func _show(k: String, hr: float) -> Show:
 	Game.world.bag.close()
 	hour(hr)
 	weather("clear")
+	if Game.world.shows.cur:
+		Game.world.shows.finish(false)
 	Game.world.shows.start(k)
 	Game.world.set_physics_process(true)
 	return Game.world.shows.cur
@@ -392,3 +396,92 @@ func shot_paper() -> void:
 	Events.say("The Sizer is full.")
 	RenderingServer.render_loop_enabled = true
 	await settle(14)
+
+
+func shot_hand() -> void:
+	hour(17.0)
+	var s := _show("hand", 17.0) as ShowHand
+	Game.me().teleport(Vector3(52, 0.3, 70))
+	await settle(4)
+	for i in 4:
+		var id := s._pick()
+		var sp := Game.world.props.wake(id).duplicate()
+		sp.xf = Transform3D(Basis(Vector3.UP, i * 1.3), Vector3(ShowHand.STACK.x, 0.9 + i * 1.62, ShowHand.STACK.z))
+		sp["fixed"] = true
+		sp["_move"] = true
+		Game.world.props.put(sp)
+		s.ids.append(id)
+	s.top = 7.0
+	s.state = "x"
+	s.hand.global_position = Vector3(30, 22, 84)
+	s.hand.net_pos = s.hand.global_position
+	s.hand.mode = "open"
+	await settle(8)
+	eye(Vector3(66, 3, 62), Vector3(30, 14, 86), 70)
+
+
+func shot_moon() -> void:
+	hour(21.0)
+	var s := _show("moon", 21.0) as ShowMoon
+	Game.me().teleport(Vector3(57, 0.3, 40))
+	s.moon.global_position = ShowMoon.AT
+	s.moon.net_pos = ShowMoon.AT
+	await settle(6)
+	eye(Vector3(24, 14, 6), Vector3(56, 66, 57), 85)
+
+
+func shot_gnomes() -> void:
+	hour(18.6)
+	var s := _show("gnomes", 18.6) as ShowGnomes
+	Game.me().teleport(Vector3(50, 0.3, 70))
+	for i in 6:
+		s.beasts[i].global_position = Vector3(46 + i * 1.7, 0.15, 63 - (i % 3) * 1.3)
+		s.beasts[i].yaw = PI
+		s.beasts[i].mode = "frozen"
+	Game.me().yaw = 0.0
+	await settle(6)
+	eye(Vector3(50, 1.5, 68), Vector3(50.5, 0.7, 60), 60)
+
+
+func shot_sky() -> void:
+	hour(18.4)
+	Game.me().teleport(Vector3(57, 0.3, 40))
+	await settle(3)
+	var a := Game.world.skylife
+	eye(a.ship.global_transform * Vector3(34, -4, 6), a.ship.global_position, 60)
+	await settle(3)
+	await snap("sky1")
+	RenderingServer.render_loop_enabled = true
+	eye(a.whale.global_position + a.whale.global_basis * Vector3(26, 6, -26), a.whale.global_position, 60)
+	await snap("sky2")
+	RenderingServer.render_loop_enabled = true
+	eye(a.balloons[0].global_position + Vector3(22, 4, 16), a.balloons[0].global_position + Vector3.UP * 6, 60)
+
+
+func shot_party() -> void:
+	hour(20.6)
+	var p := Game.me()
+	p.teleport(Vector3(44, 0.3, 32))
+	await settle(4)
+	Game.world.gadgets._party(Vector3(44, 0.2, 31), 1.8)
+	var hut := Game.world.props.spawn("pizzeria", Transform3D(Basis(Vector3.UP, 0.4), Vector3(52, 9, 18)), 4500, {"mods": ["balloon"]})
+	Game.world.props.node(hut.id).freeze = true
+	await settle(20)
+	eye(Vector3(37, 2.2, 41), Vector3(46, 3.0, 28), 68)
+
+
+func shot_slam() -> void:
+	hour(18.0)
+	var p := Game.me()
+	p.teleport(Vector3(57, 0.3, 66))
+	p.yaw = 0.0
+	await settle(5)
+	p.flow.add("Slide")
+	p.flow.add("Wall kick")
+	p.flow.add("Flip")
+	p.flow.add("Slam")
+	p.sq = 0.35
+	Game.world.players._slammed(1, p.global_position, 1.8, 5.0)
+	own_cam(0.0, -0.1)
+	RenderingServer.render_loop_enabled = true
+	await settle(3)

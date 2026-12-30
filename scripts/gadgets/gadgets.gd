@@ -39,10 +39,13 @@ const DATA := {
 	"wings": ["Wing kit", "Bolt wings to anything", false, {"paperplane": 1, "umbrella": 1}, 0],
 	"rockets": ["Rocket kit", "Bolt rockets to anything", false, {"extinguisher": 2}, 0],
 	"legs": ["Leg kit", "Give anything legs", false, {"chair": 2}, 0],
+	"balloon": ["Balloon kit", "Tie balloons to anything, small buildings included", false, {"umbrella": 1, "cup": 1}, 0],
+	"glove": ["Spring glove", "One very decisive punch", false, {"spring": 2}, 0],
+	"disco": ["Disco ball", "Everyone nearby has to dance. It is the law", false, {"marble": 1, "fan": 1}, 0],
 }
-const KITS := ["wheels", "wings", "rockets", "legs"]
+const KITS := ["wheels", "wings", "rockets", "legs", "balloon"]
 const PART_COINS := 20        ## Price of a missing part.
-const WAIT := {"trombone": 0.8, "confetti": 0.5, "pulse": 1.5, "clock": 8.0, "vane": 4.0, "siphon": 1.0, "bell": 3.0, "swap": 1.0}
+const WAIT := {"trombone": 0.8, "confetti": 0.5, "pulse": 1.5, "clock": 8.0, "vane": 4.0, "siphon": 1.0, "bell": 3.0, "glove": 0.7, "disco": 10.0, "swap": 1.0}
 
 var off := {}                 ## Local: passives switched off.
 var dot := Vector3.INF        ## The laser dot, shared by everyone.
@@ -223,13 +226,21 @@ func req_use(g: String, at: Vector3, dir: Vector3, id: int, other: int) -> void:
 				p.teleport.rpc(there - Vector3.UP * (half - 0.05))
 				props.put(q)
 				_noise.rpc("whomp_small", there, 1.4, "ring", p.h())
-		"wheels", "wings", "rockets", "legs":
+		"glove":
+			_punch(p, dir, id)
+		"disco":
+			_party.rpc(p.global_position + p.forward() * p.h() * 1.5, p.h())
+			Events.emit_event("party", {"peer": p.peer, "title": "disco", "pos": p.global_position})
+		"wheels", "wings", "rockets", "legs", "balloon":
 			_kit(p, id, g)
 
 
 func _kit(p: Player, id: int, g: String) -> void:
 	var sp := Game.world.props.spec(id)
-	if sp.is_empty() or sp.slot != Props.WORLD or PropDefs.is_building(sp.kind) or sp.get("locked", false):
+	if g == "balloon" and not sp.is_empty() and PropDefs.is_building(sp.kind) and sp.size > 6000:
+		p.host_tell("Too heavy. Shrink it below 6 m first.")
+		return
+	if sp.is_empty() or sp.slot != Props.WORLD or (PropDefs.is_building(sp.kind) and g != "balloon") or sp.get("locked", false):
 		p.host_tell("Point at something you would like to drive.")
 		return
 	sp = Game.world.props.wake(id).duplicate()
@@ -239,9 +250,72 @@ func _kit(p: Player, id: int, g: String) -> void:
 	sp["mods"] = m
 	Game.world.props.put(sp)
 	_noise.rpc("ui", Game.world.props.pos_of(id), 0.8, "spark", sp.size / 1000.0)
-	if g in m:
+	if g == "balloon" and g in m:
+		p.host_tell("%s is now lighter than air. Hop on with E." % PropDefs.title(sp).capitalize())
+		Events.emit_event("float", {"peer": p.peer, "kind": sp.kind, "title": PropDefs.title(sp), "pos": p.global_position})
+	elif g in m:
 		p.host_tell("%s now has %s. Press E to drive it." % [PropDefs.title(sp).capitalize(), g])
 		Events.emit_event("kit", {"peer": p.peer, "kind": sp.kind, "title": PropDefs.title(sp), "mod": g, "pos": p.global_position})
+
+
+## Whatever is in front of the glove leaves. Light things leave the district.
+func _punch(p: Player, dir: Vector3, id: int) -> void:
+	var props := Game.world.props
+	var s := sqrt(p.sc())
+	var reach := p.h() * 2.4
+	_noise.rpc("boing", p.eye(), 1.0 / s, "ring", p.h() * 0.6)
+	_glove.rpc(p.peer)
+	if id and props.pos_of(id).distance_to(p.eye()) < reach + props.spec(id).size / 1000.0:
+		props.wake(id)
+	else:
+		props.disturb(AABB(p.eye() + dir * reach * 0.5 - Vector3.ONE * reach * 0.4, Vector3.ONE * reach * 0.8))
+	var up := (dir + Vector3.UP * 0.45).normalized()
+	var hit := 0
+	for n: Prop in props.nodes.values():
+		var v := n.global_position - p.eye()
+		if n.freeze or v.length() > reach + n.extents().length() * 0.5 or (v.normalized().dot(dir) < 0.45 and n.id != id):
+			continue
+		n.sleeping = false
+		n.linear_velocity = up * 34.0 * s * clampf(sqrt(p.sc() * p.sc() * 260.0 / n.mass), 0.12, 1.5)
+		n.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 14.0
+		hit += 1
+	for q: Player in Game.world.players.all():
+		var v := q.global_position + Vector3.UP * q.h() * 0.5 - p.eye()
+		if q != p and v.length() < reach + q.h() * 0.4 and v.normalized().dot(dir) > 0.4:
+			q.knock.rpc_id(q.peer, up * 24.0 * s)
+			hit += 1
+	if hit > 0:
+		_noise.rpc("slam", p.eye() + dir * reach * 0.6, 1.3 / s, "dust", p.h() * 0.6)
+	else:
+		p.launch.rpc_id(p.peer, Vector3.ZERO, p.velocity - dir * 9.0 * s)
+
+
+@rpc("authority", "call_local", "unreliable")
+func _glove(who: int) -> void:
+	var p := Game.world.players.get_player(who)
+	if p == null or DisplayServer.get_name() == "headless":
+		return
+	var k := MeshKit.new()
+	k.ball(Vector3(0, 0, -0.1), Vector3(0.2, 0.18, 0.22), Color("e2483c"), Vector2(0.8, 0), 16).ball(Vector3(-0.15, 0.04, -0.02), Vector3(0.08, 0.08, 0.12), Color("e2483c"), Vector2(0.8, 0), 10).cyl(Vector3(0, 0, 0.14), 0.12, 0.1, Color("fff6e6"), Vector2(0.8, 0), 12)
+	for i in 14: k.ball(Vector3(cos(i * 1.2) * 0.07, sin(i * 1.2) * 0.07, 0.2 + i * 0.06), Vector3.ONE * 0.025, Color("9aa3b2"), Vector2(0.5, 0), 6)
+	var mi := MeshInstance3D.new()
+	mi.mesh = k.mesh()
+	add_child(mi)
+	var b := Basis.looking_at(p.look()).scaled(Vector3.ONE * p.h() / 1.8)
+	var a := p.eye() - Vector3.UP * p.h() * 0.3
+	var tw := mi.create_tween()
+	tw.tween_method(func(x: float) -> void: mi.global_transform = Transform3D(b, a - b.z * x), 0.2, 2.2, 0.07)
+	tw.tween_method(func(x: float) -> void: mi.global_transform = Transform3D(b, a - b.z * x), 2.2, 0.1, 0.3).set_trans(Tween.TRANS_BACK)
+	tw.tween_callback(mi.queue_free)
+
+
+## Ten seconds of compulsory dancing.
+@rpc("authority", "call_local", "reliable")
+func _party(at: Vector3, tall: float) -> void:
+	var pt := Party.new()
+	pt.tall = tall
+	add_child(pt)
+	pt.global_position = at
 
 
 func _cone(p: Player, dir: Vector3, r: float, power: float, people: bool) -> void:

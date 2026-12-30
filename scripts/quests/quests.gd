@@ -200,7 +200,9 @@ func _process(d: float) -> void:
 	if Net.is_host() and Game.world.started and Game.day() > _news_day and Game.hour() >= 7.0:
 		_news_day = Game.day()
 		_trim()
-		_paper.rpc(compose())
+		var items := compose()
+		Game.world.set_flag("headline", items[0][0])
+		_paper.rpc(items)
 
 
 ## Headlines come only from things that really happened since yesterday morning.
@@ -218,9 +220,14 @@ func compose() -> Array:
 			"pocket": if e.base > 4000: line = "%s MISSING; %s SEEN WITH BULGING POCKET" % [String(e.title).to_upper(), who]
 			"give": if e.to > 8000: line = "%s NOW %s. COUNCIL 'AWARE'" % [String(e.title).to_upper(), Game.size_text(e.to).to_upper()]
 			"kick_car": line = "%s REARRANGES PARKING" % who
-			"show_end": line = {"cat": "GIANT CAT", "flood": "FLOOD", "toys": "ROBOT PLAYTIME", "suitcase": "STOLEN NEIGHBOURHOOD", "storm": "SIZE STORM"}[e.show] + (" RESOLVED BY RESIDENTS" if e.won else " SIMPLY STOPS")
+			"show_end": if e.show in Shows.SPECTACLES: line = {"cat": "GIANT CAT", "flood": "FLOOD", "toys": "ROBOT PLAYTIME", "suitcase": "STOLEN NEIGHBOURHOOD", "storm": "SIZE STORM", "hand": "HAND FROM SKY", "moon": "LOW MOON", "gnomes": "GNOME UNREST"}[e.show] + (" RESOLVED BY RESIDENTS" if e.won else " SIMPLY STOPS")
 			"explored": line = "%s RETURNS FROM %s 'TALLER ON THE INSIDE'" % [who, String(e.title).to_upper()]
 			"record": line = "%s SETS %s RECORD" % [who, String(e.title).to_upper()]
+			"moon_off": line = "%s SWITCHES OFF MOON. TIDE 'CONFUSED'" % who
+			"high_five": line = "%s HIGH-FIVES THE SKY" % who
+			"hat": line = "%s FOUND WEARING %s" % [who, String(e.title).to_upper()]
+			"float": line = "%s NOW AIRBORNE. OWNER INFORMED" % String(e.title).to_upper()
+			"party": line = "UNLICENSED DANCING NEAR %s" % who
 			"throw_friend": line = "%s THROWS FRIEND. FRIEND 'FINE WITH IT'" % who
 			"kit": line = "%s SEEN DRIVING A %s" % [who, String(e.title).to_upper()]
 			"grow": if e.to > 10000: line = "%s BRIEFLY TALLEST RESIDENT" % who

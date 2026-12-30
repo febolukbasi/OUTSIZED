@@ -4,7 +4,7 @@ extends RefCounted
 
 const PARTS := {
 	"wheels": "Four wheels: fast and grippy", "wings": "Wings: hold jump to climb", "rockets": "Rockets: hold sprint to burn",
-	"legs": "Legs: walks over nearly anything",
+	"legs": "Legs: walks over nearly anything", "balloon": "Balloons: hold jump to rise, crouch to sink",
 }
 const NATURAL := {"car": "wheels", "taxi": "wheels", "van": "wheels", "bus": "wheels", "duck": "boat", "bigduck": "boat",
 	"bathtub": "boat", "vacuum": "vacuum", "paperplane": "plane", "pigeon": "bird"}
@@ -34,6 +34,8 @@ static func stats(sp: Dictionary) -> Dictionary:
 		o.fly = true
 		o.speed = maxf(o.speed, 20.0)
 		o.accel = maxf(o.accel, 10.0)
+	if "balloon" in m:
+		o.merge({"fly": true, "hover": true, "speed": maxf(o.speed * 0.8, 7.0), "turn": 1.6}, true)
 	if nat == "bird":
 		o.merge({"fly": true, "hover": true, "speed": 9.0, "accel": 9.0, "turn": 2.6}, true)
 	if o.legs:
@@ -102,6 +104,12 @@ static func dress(root: Node3D, sp: Dictionary) -> void:
 			k.at(Vector3(sx * d.x * 0.33, 0, d.z * 0.5 + r * 0.6), Vector3(90, 0, 0)).lathe(Vector3.ZERO, [Vector2(0, -r * 1.6), Vector2(r * 0.4, -r), Vector2(r * 0.42, r * 0.5), Vector2(r * 0.3, r * 0.6), Vector2(r * 0.5, r)], Color(0.7, 0.12, 0.08), Vector2(0.3, 0.4), 16)
 			k.cyl(Vector3(0, r * 0.75, 0), r * 0.28, 0.02, Color(1, 0.6, 0.2), Vector2(0.3, 2.6))
 		k.home()
+	if "balloon" in m:
+		var big := maxf(minf(d.x, d.z), d.y * 0.35) * 0.5
+		var cols := [Color("ef6f6c"), Color("ffc94d"), Color("5bb7c9"), Color("b58ad0"), Color("7fc08a")]
+		for i in 5:
+			var q := Vector3(cos(i * 2.4) * big * 0.75 * sqrt(i * 0.45), d.y * 0.5 + big * (2.6 + (i % 3) * 0.45), sin(i * 2.4) * big * 0.75 * sqrt(i * 0.45))
+			k.home().ball(q, Vector3(0.62, 0.74, 0.62) * big, cols[i], Vector2(0.6, 0), 14).loft([[Vector3(0, d.y * 0.5, 0), big * 0.018, big * 0.018], [q - Vector3(0, big * 0.7, 0), big * 0.018, big * 0.018]], Color("fff6e6"), Vector2(1, 0), 5)
 	if k.v.size() > 0:
 		var mi := MeshInstance3D.new()
 		mi.mesh = k.mesh()

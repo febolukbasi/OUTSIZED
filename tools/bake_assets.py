@@ -102,6 +102,14 @@ def sfx():
     S["levelup"] = tune([60, 64, 67, 72, 76, 79, 84], .07, .7, .35)
     S["dash"] = sweep(.28, 1200, 200, .6) * env(.28, .01, 4) * .6
     S["slam"] = np.tanh(sweep(.6, 160, 34) * env(.6, .002, 5) * 1.8)
+    x = t(4.2); gl = 150 + 70 * np.sin(2 * np.pi * x / 4.2) - 45 * (x / 4.2) ** 2 + 5 * np.sin(2 * np.pi * 5 * x)
+    S["whale"] = verb(sum(np.sin(2 * np.pi * np.cumsum(gl * k) / SR) / k ** 1.7 for k in (1, 2, 3)) * np.sin(np.pi * x / 4.2) ** 1.3, 2.5, .45)
+    x = t(8 * .5); beat = np.zeros(len(x))
+    for i in range(8):
+        beat = add(beat, sweep(.22, 140, 45) * env(.22, .002, 6), i * .5)
+        beat = add(beat, filt(white(.06), 6000, "high") * env(.06, .001, 7) * .35, i * .5 + .25)
+        beat = add(beat, tick(440 * 2 ** (([50, 50, 53, 50, 55, 55, 53, 48][i] - 69) / 12), .24) * .55, i * .5 + .125)
+    S["party"] = beat[:4 * SR]
     L = {}  # seamless loops: noise made periodic by filtering in the frequency domain
     def pnoise(d, lo, hi, p=0.0):
         n = int(d * SR); f = np.fft.rfftfreq(n, 1 / SR); s = np.fft.rfft(rng.standard_normal(n))

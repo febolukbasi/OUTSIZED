@@ -366,6 +366,9 @@ func teleport(p: Vector3) -> void:
 	_last_ok = p
 	_last_t = Time.get_ticks_msec() * 0.001
 	grapple = Vector3.INF
+	_plat = null
+	_plat_v = Vector3.ZERO
+	slamming = false
 	shown_h = h()
 	_resize_body()
 	if cam:
@@ -444,7 +447,7 @@ func _simulate(d: float) -> void:
 	_jumpbuf = 0.13 if hit("jump") else _jumpbuf - d
 	bubble -= d
 	if bubble > 0.0:
-		velocity.y = lerpf(velocity.y + G * d, 3.6 * rt, 1.0 - exp(-5.0 * d))
+		velocity.y = lerpf(velocity.y + G * Game.world.grav * d, 3.6 * rt, 1.0 - exp(-5.0 * d))
 		if hit("jump"):
 			bubble = 0.0
 	if gadget == "jet" and act("gadget"):
@@ -505,7 +508,7 @@ func _ground(d: float, wish: Vector3, st: Vector2, s: float, k: float, rt: float
 		_coyote -= d
 		if mode == M.SLIDE:
 			set_mode(M.WALK)
-		velocity.y -= G * d
+		velocity.y -= G * Game.world.grav * d
 		if hit("crouch") and air_t > 0.12 and not slamming and grapple == Vector3.INF:
 			_slam_start(rt)
 		if slamming:
@@ -756,7 +759,7 @@ func _land(t: float) -> void:
 	Sfx.play("land", global_position, clampf(-8.0 + t * 6.0, -8, 4), 1.0 / pow(s, 0.35), h() * 10)
 	if s > 4.0:
 		Game.world.players.req_stomp.rpc_id(1, clampf(t, 0.3, 4.0))
-	elif t > 1.7 and flips == 0 and velocity.y > -1.0 and mode != M.GLIDE and gadget_mul("jump") < 1.1:
+	elif t > 1.7 and Game.world.grav > 0.6 and flips == 0 and velocity.y > -1.0 and mode != M.GLIDE and gadget_mul("jump") < 1.1:
 		start_rag(Vector3(velocity.x, 2.0, velocity.z))
 
 
@@ -782,7 +785,7 @@ func knock(v: Vector3) -> void:
 
 func _ragdoll(d: float) -> void:
 	rag_t += d
-	velocity.y -= G * d
+	velocity.y -= G * Game.world.grav * d
 	var pre := velocity
 	move_and_slide()
 	for i in get_slide_collision_count():
@@ -841,10 +844,10 @@ func _drive(d: float, st: Vector2, wy: float) -> void:
 		if o.get("hover", false) and (act("jump") or not on):
 			lift = maxf(lift, 1.0 if act("jump") else 0.7)
 		var climb := (1.0 if act("jump") else 0.0) - (1.0 if act("crouch") else 0.0)
-		vy = lerpf(vy, (climb * 9.0 - 1.0) * k * lift - 14.0 * k * (1.0 - lift), 1.0 - exp(-2.5 * d)) if not on or climb > 0 else vy - G * d
+		vy = lerpf(vy, (climb * 9.0 - 1.0) * k * lift - 14.0 * k * (1.0 - lift), 1.0 - exp(-2.5 * d)) if not on or climb > 0 else vy - G * Game.world.grav * d
 		vy += Game.world.updraft(global_position) * k * d * 2.0
 	else:
-		vy -= G * d
+		vy -= G * Game.world.grav * d
 		if burn and act("jump"):
 			vy += 26.0 * k * d
 		elif hit("jump") and (on or afloat):
@@ -965,6 +968,8 @@ func _process(d: float) -> void:
 	emote_t -= d
 	if emote_t > 0.0:
 		_emote_pose()
+	elif mode == M.WALK and stride < 0.4 and Party.at(global_position):
+		Party.pose(fig, Game.time)
 	var face := yaw
 	if mode in [M.WALK, M.SLIDE, M.GLIDE] and aiming < 0.1 and stride > 0.4:
 		face = atan2(-velocity.x, -velocity.z)

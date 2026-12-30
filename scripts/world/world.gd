@@ -18,10 +18,16 @@ var bag: Bag
 var pause: PauseMenu
 var opening: Opening
 var collect: Collect
+var skylife: SkyLife
 var sizer: Sizer
 var started := false
 var flood := -100.0            ## Water level in the streets; spectacles raise it.
 var autosave := 60.0
+var grav := 1.0:               ## Low when the moon is close.
+	set(v):
+		if not is_equal_approx(v, grav):
+			grav = v
+			PhysicsServer3D.area_set_param(get_world_3d().space, PhysicsServer3D.AREA_PARAM_GRAVITY, 9.8 * v)
 var _carry := {}               ## prop id -> visual
 
 
@@ -52,6 +58,9 @@ func _ready() -> void:
 	add_child(shows)
 	add_child(CamTools.new())
 	add_child(StreetLife.new())
+	skylife = SkyLife.new()
+	skylife.name = "SkyLife"
+	add_child(skylife)
 	collect = Collect.new()
 	collect.name = "Collect"
 	add_child(collect)

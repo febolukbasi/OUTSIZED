@@ -8,12 +8,15 @@ const ALL := {
 	"toys": ["RED LIGHT, GREEN LIGHT", "They are very big and very strict"],
 	"suitcase": ["THE BIG STEAL", "A neighbourhood has been packed"],
 	"storm": ["SIZE STORM", "Scattered enlargements, some shrinking"],
+	"hand": ["THE HAND", "It is only playing"],
+	"moon": ["LOW MOON", "Please hold on to your belongings"],
+	"gnomes": ["DO NOT LOOK AWAY", "The gnomes have left the garden"],
 	"hide": ["HIDE AND SEEK", "One very large, the rest very small"],
 	"race": ["SOFA RACE", "Two laps. Mind the buses"],
 	"joust": ["PIGEON JOUST", "Hold on to your doughnuts"],
 	"bowl": ["CAR BOWLING", "Three small cars, ten nervous pins"],
 }
-const SPECTACLES := ["cat", "flood", "toys", "suitcase", "storm"]
+const SPECTACLES := ["cat", "flood", "toys", "suitcase", "storm", "hand", "moon", "gnomes"]
 const GAMES := ["hide", "race", "joust", "bowl"]
 const EVERY := 420.0          ## Seconds between spectacles when nobody starts one.
 
@@ -30,6 +33,9 @@ static func make(k: String) -> Show:
 		"flood": return ShowFlood.new()
 		"toys": return ShowToys.new()
 		"suitcase": return ShowSuitcase.new()
+		"hand": return ShowHand.new()
+		"moon": return ShowMoon.new()
+		"gnomes": return ShowGnomes.new()
 		"hide": return GameHide.new()
 		"race": return GameRace.new()
 		"joust": return GameJoust.new()

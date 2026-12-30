@@ -25,7 +25,11 @@ func build(k: String, i: int, t: String, nat: int, mm: int) -> Beast:
 	natural = nat
 	size = mm
 	shown = mm / 1000.0
-	model = Critters.Cat.new().build() if k == "cat" else Critters.Robot.new().build([Color("d9534a"), Color("4f86c6"), Color("7fb069")][i % 3])
+	match k:
+		"hand": model = Oddities.Hand.new().build()
+		"moon": model = Oddities.Moon.new().build()
+		"gnome": model = Oddities.Gnome.new().build(i)
+		_: model = Critters.Cat.new().build() if k == "cat" else Critters.Robot.new().build([Color("d9534a"), Color("4f86c6"), Color("7fb069")][i % 3])
 	add_child(model)
 	body = AnimatableBody3D.new()
 	body.collision_layer = 8
@@ -38,9 +42,13 @@ func build(k: String, i: int, t: String, nat: int, mm: int) -> Beast:
 	if k == "cat":
 		for p: Vector3 in [Vector3(-0.1, 0.2, -0.4), Vector3(0.1, 0.2, -0.4), Vector3(-0.1, 0.2, 0.42), Vector3(0.1, 0.2, 0.42)]:
 			bx.append([p, Vector3(0.11, 0.42, 0.14)])
+	match k:
+		"hand": bx = [[Vector3(0, 0, 0.02), Vector3(0.44, 0.19, 0.52)], [Vector3(0, 0.2, 0.6), Vector3(0.3, 0.26, 0.3)], [Vector3(0, 0.7, 0.98), Vector3(0.44, 0.5, 0.44)], [Vector3(0, -0.06, -0.3), Vector3(0.42, 0.14, 0.2)]]
+		"moon": bx = [[Vector3.ZERO, Vector3.ONE]]
+		"gnome": bx = [[Vector3(0, 0.45, 0), Vector3(0.4, 0.9, 0.36)]]
 	for q: Array in bx:
 		var c := CollisionShape3D.new()
-		c.shape = BoxShape3D.new()
+		c.shape = SphereShape3D.new() if k == "moon" else BoxShape3D.new()
 		body.add_child(c)
 		parts.append([c, q[0], q[1]])
 	_fit()
@@ -50,7 +58,8 @@ func build(k: String, i: int, t: String, nat: int, mm: int) -> Beast:
 func _fit() -> void:
 	for q: Array in parts:
 		(q[0] as CollisionShape3D).position = q[1] * shown
-		((q[0] as CollisionShape3D).shape as BoxShape3D).size = q[2] * shown
+		if kind == "moon": ((q[0] as CollisionShape3D).shape as SphereShape3D).radius = shown * 0.5
+		else: ((q[0] as CollisionShape3D).shape as BoxShape3D).size = q[2] * shown
 
 
 func _process(d: float) -> void:
@@ -59,6 +68,9 @@ func _process(d: float) -> void:
 		shown = lerpf(shown, want, 1.0 - exp(-7.0 * d))
 		_fit()
 	model.scale = Vector3.ONE * shown
+	if model.has_method("pose"):
+		model.call("pose", d, self)
+		return
 	var rate := clampf(1.6 / sqrt(maxf(shown, 0.1)), 0.12, 2.0)
 	var l := goal - global_position - Vector3.UP * shown * 0.85
 	var look := Vector2(wrapf(atan2(-l.x, -l.z) - yaw, -PI, PI), atan2(l.y, Vector2(l.x, l.z).length()))

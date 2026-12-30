@@ -157,3 +157,72 @@ func _dot_until(f: Callable, at: Vector3, limit: float) -> bool:
 		await r.frames(4)
 		t += 4.0 / 60.0
 	return false
+
+
+func hand() -> void:
+	await r.go(Vector3(20, 0.5, 60))
+	w.shows.start("hand")
+	var sh := w.shows.cur as ShowHand
+	r.check(await r.until(func() -> bool: return sh.ids.size() >= 3, 75.0), "the hand stacks cars (%d, %s)" % [sh.ids.size(), sh.state])
+	r.check(w.props.audit() == 0, "hand ledger (%d)" % w.props.audit())
+	r.check(w.props.pos_of(sh.ids[2]).y > w.props.pos_of(sh.ids[0]).y + 2.0, "on top of each other")
+	p.teleport(sh.hand.global_position + Vector3(0, 8, 0))
+	await r.frames(3)
+	w.shows.req_use.rpc_id(1, 600)
+	await r.frames(3)
+	r.check(sh.tickles == 1 and sh.hand.mode == "wiggle", "it is ticklish")
+	await r.secs(3.0)
+	p.teleport(Vector3(ShowHand.STACK.x, sh.top + 0.3, ShowHand.STACK.z))
+	r.check(await r.until(func() -> bool: return w.shows.cur == null, 12.0), "standing on the tower earns a high five")
+	await r.frames(20)
+	r.check(p.velocity.y > 10.0 or p.global_position.y > sh.top + 5.0 if is_instance_valid(sh) else p.velocity.y > 5.0, "which is a strong one (%.1f)" % p.velocity.y)
+
+
+func moon() -> void:
+	await r.go(Vector3(57, 0.4, 20))
+	w.shows.start("moon")
+	r.check(await r.until(func() -> bool: return p.global_position.y > 130.0, 60.0), "the moonbeam lifts you (%.0f m)" % p.global_position.y)
+	r.check(w.grav < 0.5, "gravity is low")
+	p.yaw = PI
+	r.press("fwd")
+	r.press("jump")
+	r.check(await r.until(func() -> bool: return Vector2(p.global_position.x - 57, p.global_position.z - 57).length() < 5.0 or p.global_position.y < 60.0, 30.0) and p.global_position.y > 115.0, "and you can glide onto the moon (y %.0f)" % p.global_position.y)
+	r.press("fwd", false)
+	r.press("jump", false)
+	r.check(await r.until(func() -> bool: return p.is_on_floor(), 10.0) and p.global_position.y > 117.0, "and stand on it")
+	await r.frames(5)
+	r.check(Collect.found().has("moon"), "there is a hat")
+	w.shows.req_use.rpc_id(1, 600)
+	await r.frames(5)
+	r.check(w.shows.cur == null and w.grav == 1.0, "the cord turns it off")
+	r.check(p.bubble > 0.0, "and you are let down gently")
+	r.check(w.props.audit() == 0, "moon ledger (%d)" % w.props.audit())
+
+
+func gnomes() -> void:
+	await r.go(Vector3(57, 0.4, 70))
+	p.tank_mm = 5000
+	w.props.vault -= 5000
+	w.shows.start("gnomes")
+	var sh := w.shows.cur as ShowGnomes
+	var g := sh.beasts[0]
+	for b in sh.beasts: b.global_position = Vector3(57, 0.15, 100)
+	g.global_position = Vector3(57, 0.15, 55)
+	p.yaw = 0.0
+	p.pitch = 0.0
+	await r.frames(5)
+	var at := g.global_position
+	await r.secs(0.6)
+	r.check(g.global_position.distance_to(at) < 0.05, "a watched gnome stands still")
+	for b in sh.beasts.slice(1): b.mode = "sit"
+	p.yaw = PI
+	await r.secs(2.2)
+	r.check(g.global_position.distance_to(at) > 1.0, "an unwatched one does not")
+	r.check(await r.until(func() -> bool: return g.size > 1300, 12.0), "it takes size (%d)" % g.size)
+	r.check(w.props.audit() == 0, "gnome ledger (%d)" % w.props.audit())
+	await r.until(func() -> bool: return p.mode == Player.M.WALK, 8.0)
+	g.global_position = p.global_position + p.forward() * 1.5
+	await r.frames(2)
+	w.shows.req_use.rpc_id(1, 600)
+	await r.frames(4)
+	r.check(w.shows.cur == null and p.tank_mm > 5000, "catching the last one wins it back (%d)" % p.tank_mm)

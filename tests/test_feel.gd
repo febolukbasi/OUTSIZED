@@ -56,9 +56,9 @@ func run() -> void:
 	r.check(Game.flags.get("records", {}).has("Best flow"), "and is remembered")
 	# Fumble one.
 	await r.secs(0.6)
-	p.global_position.y += 1.3
+	p.global_position.y += 0.7
 	p.velocity = Vector3.ZERO
-	await r.frames(9)
+	await r.frames(8)
 	r.press("sprint")
 	await r.frames(3)
 	r.press("sprint", false)
