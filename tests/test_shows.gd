@@ -179,11 +179,11 @@ func hand() -> void:
 
 
 func moon() -> void:
-	await r.go(Vector3(57, 0.4, 20))
+	await r.go(ShowMoon.BEAM + Vector3.UP * 0.4)
 	w.shows.start("moon")
 	r.check(await r.until(func() -> bool: return p.global_position.y > 130.0, 60.0), "the moonbeam lifts you (%.0f m)" % p.global_position.y)
 	r.check(w.grav < 0.5, "gravity is low")
-	p.yaw = PI
+	p.yaw = -PI / 2
 	r.press("fwd")
 	r.press("jump")
 	r.check(await r.until(func() -> bool: return Vector2(p.global_position.x - 57, p.global_position.z - 57).length() < 5.0 or p.global_position.y < 60.0, 30.0) and p.global_position.y > 115.0, "and you can glide onto the moon (y %.0f)" % p.global_position.y)

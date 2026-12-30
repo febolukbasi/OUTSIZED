@@ -5,6 +5,12 @@ A calm, cartoony city where size can be stolen, stored, traded and given away. G
 **Status: every feature in the plan exists in a first version.** It passes its automated tests, but nobody has played it on a real
 graphics card, on Windows, or with sound on. Expect rough edges and things that need tuning. See "Things only you can test".
 
+**The idea:** your Sizer takes size out of one thing and puts it into another. Nothing is ever lost, so growing something means
+shrinking something else. The city is an open sandbox: do what you like. If you want a story, talk to **Little Bernard**, the 20 m man
+sitting beside the plaza. He explains everything and hands out the storyline.
+
+![Little Bernard](screenshots/bernard.png)
+![Balloon 9](screenshots/story_hut.png)
 ![Menu](screenshots/menu.png)
 ![The Founder](screenshots/founder.png)
 ![Dominoes](screenshots/dominoes.png)
@@ -49,6 +55,17 @@ The host finds the room code in the Esc menu, with a copy button.
 **For you to decide later:** a small server for the relay (a monthly cost, plus HTTPS for a `wss://` address), or Steam
 (needs a Steamworks account and its app fee). Neither has been set up.
 
+## The story
+Six chapters, all from Little Bernard, always shown first in the corner with a marker on screen. Each is a puzzle about size with more than one answer:
+1. **A Proper Lunch:** grow food until it is big enough for a giant.
+2. **The Midnight Post:** stop a clockwork mouse, burgle a post office with a mouse-sized door, then make the letter big enough to read.
+3. **An Honest Weight:** balance a scale with exactly 5 m of anything, yourself and friends included.
+4. **Room at the Top:** reach a hut held up by balloons. Growing something under your feet throws you upwards.
+5. **One Key, Three Locks:** one key, resized for a giant's lock, a person's and a pea's.
+6. **The Man with the Jar:** find out who has been shrinking the city, and choose one of three endings.
+
+Everything below is optional.
+
 ## What there is to do
 - **Tiny worlds (be 20 cm or less, press E):** fridge, rug, arcade machine, piano, vending machine, hydrant, wedding cake, suitcase, the bank's lock, and the shoebox.
 - **Shoebox base:** put anything you shrank inside it and it stays. Keep a pizzeria there and the bell delivers.
@@ -59,7 +76,7 @@ The host finds the room code in the Esc menu, with a copy button.
 - **Twelve lost ducklings** within a few blocks of the plaza. They follow you home to the paddling pool.
 - **Mischief:** 50 silly things worth trying, in the journal. **24 hidden hats**, with riddles in the wardrobe.
 - **In the sky:** an airship that prints today's headline, four balloons, and a whale nobody mentions. All can be stood on.
-- **38 residents, 19 quests**, and the main mystery, which begins with Ivo at the clock tower and has three endings.
+- **39 residents and 18 errands** besides the story.
 
 ## Performance
 Measured here without a graphics card, so these are workloads, not frame rates. Plaza view, High settings:
@@ -74,6 +91,8 @@ Measured here without a graphics card, so these are workloads, not frame rates. 
 Automatic resolution (Settings) lowers the render scale if the frame rate drops. `godot --headless --path . --fixed-fps 60 -- --test=perf` repeats the code timings.
 
 ## Decisions
+- The sandbox is the game and the story is optional: one oversized storyteller gives all of it, nothing is locked behind it, and nothing expires.
+- What Bernard eats, he grows by, and his extra size goes back at the end. Story objects return to where they started if lost.
 - The Founder and the dominoes are moved by calculation, not physics, so every player sees the same thing and nothing jams.
 - Each district has its own wall and roof colours, and things strung over its streets.
 - The first goal after the opening is getting your own height back, beside somebody's abandoned lunch.
@@ -101,7 +120,7 @@ None of this could be checked where the game was built (no graphics card, speake
 2. **Feel:** mouse, resizing, climbing, driving, the pigeon and the jet blower.
 3. **Sound and music**, including the hush before a resize.
 4. **The Windows .exe**, and playing with a friend on another PC and over the internet.
-5. **Difficulty:** tiny-world climbs and quests were tested by moving the player to each goal, not by playing the route.
+5. **Difficulty:** tiny-world climbs and quests were tested by moving the player to each goal, not by playing the route. The story puzzles were solved with real resizing, but nobody has judged how hard or how much fun they are.
 
 ## Progress
 Tested automatically:
@@ -110,6 +129,7 @@ Tested automatically:
 - [x] All 11 tiny worlds load, can be entered and left, and everything in them can be used
 - [x] All 37 gadgets can be made; most effects are checked
 - [x] All 10 spectacles and 6 minigames, start to finish
+- [x] The storyline from first lunch to last page, with every listed trick for the mouse, the post office and the scale; two players for chapters 1 to 5
 - [x] Main mystery to all three endings; about half of the quests played through, the rest checked for valid steps
 - [x] Two real game processes: resizing, joust, the cat, pocketing and throwing a friend, a tiny world, clothes, slam, somersault, the Hand, Low Moon, the Founder, dominoes, sticky ball, the button and a duckling
 - [x] The packed game (not Windows itself) runs from menu through the opening to control

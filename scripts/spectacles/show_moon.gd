@@ -3,7 +3,7 @@ extends Show
 ## The moon comes down for a closer look. Everything gets light. Somebody has written on it.
 
 const AT := Vector3(57, 96, 57)
-const BEAM := Vector3(57, 0, 20)
+const BEAM := Vector3(20, 0, 57)     ## West of the statue; Bernard sits to the north.
 var moon: Beast
 var column: MeshInstance3D
 var _hum := 0.0
