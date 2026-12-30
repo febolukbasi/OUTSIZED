@@ -3,9 +3,6 @@ extends RefCounted
 ## Procedural building meshes. Origin at the centre of the bounding box. Facade detail lives in facade.gdshader.
 
 # style alpha: 0 = trim (no windows), .2 brick, .4 punched concrete, .6 glass curtain wall
-const BRICK := ["d98a6a", "e0a070", "c97b72", "e3b98c", "b8776b", "e8c9a0"]
-const STONE := ["e6d9b8", "efdcc0", "c9d3c0", "f0e4cc", "d8c8b4"]
-const GLASSY := ["8fb8c4", "a4c3b8", "9aaed0", "b9cdd6", "86a8b8"]
 
 
 static func build(kind: String, v: int, d: Vector3) -> Mesh:
@@ -34,25 +31,33 @@ static func build(kind: String, v: int, d: Vector3) -> Mesh:
 	return m
 
 
+## Wall colours, roof colours and window style of each district. The last digit of v is the district's style.
+const LOOK := {
+	0: [["8fb8c4", "f0dcb4", "9ccbb8", "f2b69a", "b9cdd6"], ["4f6f7c", "c96f5a"], 0.6],         # Grand Measure: sea glass and cream.
+	1: [["e08a68", "eba56f", "d97f7a", "f0c48a", "c97b72", "f3b8a0"], ["8c4a45", "6f7f5a"], 0.2], # Thimble Row: warm brick.
+	2: [["7fc4c0", "f5efe0", "6fa8cc", "f3d58c", "e98d74"], ["d9654f", "3f7f8c"], 0.4],         # Lower Quay: painted boat colours.
+	3: [["a58fd0", "7f8fd6", "d58fc0", "8a7fb8", "f0a0b0"], ["4d4180", "8c3f74"], 0.2],         # Voltage: lilac by day, neon by night.
+	4: [["f7e3b0", "bfe0b8", "f6cfc8", "cfe3e8", "f3efe0"], ["d97860", "5f9a78"], 0.4],         # Plumb Gardens: sugared almonds.
+	5: [["d9a24f", "b8a890", "c98660", "9aa8a0"], ["6a5a50", "7a8a88"], 0.4],                   # The Works: mustard and rust.
+	6: [["efdcc0", "f3c9a8", "d5d9b8", "ecd9e0"], ["4f8f80", "3f7f78"], 0.4],                   # Civic Hill: sandstone and copper.
+	7: [["f0dcb4", "f2c4a4", "cfe0d0", "e8d0dc"], ["c96f5a", "5f8f98"], 0.4],                   # Older blocks between the towers.
+}
+
+
 static func style_of(v: int) -> Dictionary:
 	var h := absi(hash(v * 92821 + 5))
-	var district := v % 10
-	match district:
-		0, 5: return {"col": Color(GLASSY[h % 5]), "a": 0.6}
-		1, 4: return {"col": Color(BRICK[h % 6]), "a": 0.2}
-		2: return {"col": Color(STONE[h % 5]), "a": 0.4}
-		3: return {"col": Color(BRICK[h % 6]) if h % 3 else Color(STONE[h % 5]), "a": 0.2 if h % 3 else 0.4}
-	return {"col": Color(STONE[h % 5]), "a": 0.4}
+	var l: Array = LOOK[v % 10] if LOOK.has(v % 10) else LOOK[7]
+	return {"col": Color(l[0][h % l[0].size()]), "roof": Color(l[1][(h / 7) % l[1].size()]), "a": l[2]}
 
 
-static func _shell(k: MeshKit, c: Vector3, s: Vector3, col: Color, a: float, v0 := 0.0) -> void:
+static func _shell(k: MeshKit, c: Vector3, s: Vector3, col: Color, a: float, v0 := 0.0, roof := Color.BLACK) -> void:
 	var x := s.x / 2
 	var z := s.z / 2
 	var cc := Color(col, a)
 	var pts := [Vector3(-x, 0, z), Vector3(x, 0, z), Vector3(x, 0, -z), Vector3(-x, 0, -z)]
 	for i in 4:
 		k.wall(c + pts[(i + 1) % 4], c + pts[i], s.y, cc, Vector2.ZERO, v0)
-	var t := Color(col.darkened(0.45), 0.0)
+	var t := Color(col.darkened(0.45) if roof == Color.BLACK else roof, 0.0)
 	var q := []
 	for pt: Vector3 in pts:
 		q.append(k._vert(c + pt + Vector3.UP * s.y, Vector3.UP, t, Vector2.ZERO, Vector2(pt.x, pt.z)))
@@ -105,13 +110,13 @@ static func _generic(k: MeshKit, p: MeshKit, r: RandomNumberGenerator, d: Vector
 	var tiers := 1 if d.y < 32.0 else (2 if d.y < 60.0 else 3)
 	for i in tiers:
 		var hh := (top - y) / (tiers - i) * (1.15 if i < tiers - 1 else 1.0)
-		_shell(k, Vector3(0, y, 0), Vector3(w2, hh, l2), col, a, y)
+		_shell(k, Vector3(0, y, 0), Vector3(w2, hh, l2), col, a, y, st.roof)
 		y += hh
 		if a < 0.5:
 			p.box(Vector3(0, y - 0.2, 0), Vector3(w2 + 0.7, 0.45, l2 + 0.7), trim, Vector2(0.8, 0), 0.1)
 			_parapet(p, y, w2, l2, trim, 0.8)
 		else:
-			_parapet(p, y, w2, l2, Color(0.2, 0.22, 0.24), 1.0)
+			_parapet(p, y, w2, l2, (st.roof as Color).darkened(0.25), 1.0)
 		if i < tiers - 1:
 			w2 *= r.randf_range(0.72, 0.88)
 			l2 *= r.randf_range(0.72, 0.88)

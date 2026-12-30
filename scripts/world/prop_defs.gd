@@ -149,6 +149,8 @@ static func tint_of(kind: String, v: int) -> Color:
 	if kind in ["sofa", "armchair", "bed", "rug", "suitcase", "umbrella", "cup", "pallet"]:
 		return Color(SOFT_TINTS[h % SOFT_TINTS.size()])
 	if kind == "tree":
+		if h % 13 == 0: return Color.from_hsv(0.95, 0.28, 0.93)     # Blossom.
+		if h % 13 == 1: return Color.from_hsv(0.11, 0.6, 0.88)      # Autumn, early.
 		return Color.from_hsv(0.24 + (h % 100) * 0.0007, 0.5, 0.62)
 	return Color(0.6, 0.6, 0.6)
 

@@ -191,6 +191,7 @@ func _commit(job: Dictionary) -> void:
 	if DisplayServer.get_name() != "headless":
 		for key: String in groups:
 			_multimesh(n, info, groups[key])
+		Dressing.add(n, c, CityGen.district(c))
 	loaded[c] = info
 	for sp: Dictionary in specs:
 		if Game.world.props.over.has(sp.id):
@@ -388,7 +389,7 @@ func _skyline() -> void:
 		xf = xf.scaled_local(sp.dims - Vector3(0.6, 1.0, 0.6))
 		sky_mm.set_instance_transform(i, xf)
 		sky_mm.set_instance_color(i, Color(col, 1.0))
-		sky_mm.set_instance_custom_data(i, Color(fmod(sp.v * 0.137, 1.0), st.a, 0, 1))
+		sky_mm.set_instance_custom_data(i, Color(fmod(sp.v * 0.137, 1.0), st.a, (st.roof as Color).h, (st.roof as Color).v))
 		sky_index[sp.id] = i
 		sky_xf[sp.id] = xf
 	var mi := MultiMeshInstance3D.new()

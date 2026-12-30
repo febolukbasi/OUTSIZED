@@ -28,11 +28,28 @@ void fragment() {
 	} else if (kind > 1.5 && kind < 2.5) {
 		col = mix(vec3(0.2, 0.4, 0.13), vec3(0.24, 0.46, 0.16), step(0.5, texture(noise_tex, p * 0.012).r));
 		col *= 1.0 + 0.16 * step(0.86, texture(noise_tex, p * 0.35).b); // tufts
+		// Daisies, up close.
+		vec2 fc = floor(p / 0.9);
+		vec3 rnd = texture(noise_tex, (fc + 0.5) * 0.0713).rgb;
+		float fd = length(fract(p / 0.9) - 0.5 - (rnd.xy - 0.5) * 0.9);
+		float flower = step(0.56, rnd.b) * (1.0 - smoothstep(28.0, 60.0, length(VERTEX)));
+		vec3 petal = rnd.r > 0.55 ? vec3(0.85, 0.5, 0.55) : (rnd.r > 0.45 ? vec3(0.88, 0.85, 0.75) : vec3(0.9, 0.68, 0.2));
+		col = mix(col, petal, flower * step(fd, 0.11));
+		col = mix(col, vec3(0.8, 0.5, 0.1), flower * step(fd, 0.04));
 	} else {
 		float sz = kind > 2.5 ? 4.0 : 2.0;
 		vec2 t = floor(p / sz);
 		col = kind > 2.5 ? vec3(0.56, 0.47, 0.36) : vec3(0.46, 0.45, 0.42);
 		col *= 1.0 - 0.06 * mod(t.x + t.y, 2.0);
+		if (kind > 2.5) { // The plaza is a very large tape measure, coiled around the Founder.
+			vec2 o = p - vec2(57.0);
+			float rad = length(o), an = atan(o.y, o.x) / 6.28318 + 0.5;
+			float ring = step(10.5, rad) * step(rad, 13.0) + step(33.0, rad) * step(rad, 36.0);
+			col = mix(col, vec3(0.82, 0.55, 0.17), ring);
+			float tick = step(fract(an * 72.0), 0.1) * step(0.0, rad - (rad < 20.0 ? 11.9 : 34.6)) + step(fract(an * 18.0), 0.035);
+			col = mix(col, vec3(0.2, 0.15, 0.17), ring * min(tick, 1.0));
+			col = mix(col, vec3(0.6, 0.42, 0.33), step(rad, 10.5) * 0.7);
+		}
 		vec2 e = 0.5 - abs(fract(p / sz) - 0.5);
 		vec2 ew = fwidth(p / sz);
 		float seam = 1.0 - smoothstep(0.012, 0.012 + max(ew.x, ew.y), min(e.x, e.y));

@@ -138,9 +138,9 @@ func _building(x: float, z: float, w: float, l: float, ds: int, hmul := 1.0) -> 
 	if ds == 0:
 		h *= clampf(1.25 - Vector2(_c).length() * 0.12, 0.5, 1.2)
 	h = maxf(snappedf(h, 0.5), 8.0)
-	var style: int = [0, 1, 2, 3, 4, 2, 2][ds]
+	var style: int = [0, 1, 2, 3, 4, 5, 6][ds]
 	if ds == 0 and _r.randf() < 0.35:
-		style = 2
+		style = 7
 	var v := (_r.randi() & 0xfff) * 10 + style
 	var yaw := [0.0, PI][_r.randi() % 2] as float
 	_add("building", x, KERB, z, yaw, Vector3(w, h, l), v)

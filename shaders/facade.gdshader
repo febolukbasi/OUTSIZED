@@ -12,6 +12,7 @@ varying vec2 m;
 varying flat float seed;
 varying flat float style;
 varying float top;
+varying flat vec2 rf;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void vertex() {
 	m = UV; seed = UV2.x; style = COLOR.a; top = step(0.7, NORMAL.y);
@@ -19,12 +20,22 @@ void vertex() {
 		vec3 s = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 		vec3 p = (VERTEX + 0.5) * s;
 		m = abs(NORMAL.x) > 0.5 ? p.zy : p.xy;
-		seed = INSTANCE_CUSTOM.x; style = INSTANCE_CUSTOM.y;
+		seed = INSTANCE_CUSTOM.x; rf = INSTANCE_CUSTOM.zw; style = INSTANCE_CUSTOM.y;
 	}
 }
 void fragment() {
 	vec3 col = pow(COLOR.rgb, vec3(1.7));
 	vec3 emi = vec3(0.0);
+	if (far && top > 0.5) { // Hue and value of the roof.
+		vec3 hue = clamp(abs(fract(rf.x + vec3(1.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+		col = pow(rf.y * mix(vec3(1.0), hue, 0.45), vec3(1.7));
+	}
+	// One house in eight is painted: bold bands, and a different idea about restraint.
+	float paint = fract(seed * 91.7);
+	if (style > 0.05 && top < 0.5 && paint < 0.13) {
+		float band = step(0.5, fract((m.y + (paint < 0.06 ? m.x : 0.0)) / 8.8));
+		col = mix(col, min(col * 1.45, vec3(0.92)), band * 0.75);
+	}
 	if (top < 0.5 && style > 0.05) {
 		vec2 cell = vec2(4.4, 4.4);
 		vec2 w = m + vec2(sin(TIME * 25.0 + m.y), cos(TIME * 21.0 + m.x)) * g_shake * 0.06;
