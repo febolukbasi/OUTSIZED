@@ -14,6 +14,8 @@ var fly := Transform3D()
 var fly_fov := 60.0
 var focus := 0.0
 var roll := 0.0
+var over := 0.0               ## Seconds left of the view being upside down.
+var _over := 0.0
 var override: Camera3D       ## Cutscenes and replays take over by setting this.
 var _look := Vector2.ZERO
 
@@ -84,7 +86,9 @@ func _process(d: float) -> void:
 	cam.global_position += Vector3(sin(t * 41.0), sin(t * 47.0), 0) * sh * 0.05 * view_h
 	var lateral := player.velocity.dot(b.x) / (12.0 * maxf(player.spd(), 0.1))
 	roll = lerpf(roll, clampf(-lateral * 0.035, -0.06, 0.06) * motion, 1.0 - exp(-5.0 * d))
-	cam.rotate_object_local(Vector3.FORWARD, roll)
+	over = maxf(over - d, 0.0)
+	_over = move_toward(_over, 1.0 if over > 0.0 else 0.0, d * 0.7)
+	cam.rotate_object_local(Vector3.FORWARD, roll + PI * smoothstep(0.0, 1.0, _over))
 	kick = lerpf(kick, 0.0, 1.0 - exp(-6.0 * d))
 	var fast := clampf(player.velocity.length() / (26.0 * maxf(player.spd(), 0.1)), 0.0, 1.0)
 	cam.fov = clampf(Settings.f("fov") + (fast * 13.0 + kick) * motion, 40, 115)

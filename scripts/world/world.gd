@@ -19,6 +19,7 @@ var pause: PauseMenu
 var opening: Opening
 var collect: Collect
 var skylife: SkyLife
+var button: BigButton
 var sizer: Sizer
 var started := false
 var flood := -100.0            ## Water level in the streets; spectacles raise it.
@@ -67,6 +68,9 @@ func _ready() -> void:
 	collect = Collect.new()
 	collect.name = "Collect"
 	add_child(collect)
+	button = BigButton.new()
+	button.name = "Button"
+	add_child(button)
 	bag = Bag.new()
 	add_child(bag)
 	gadgets = Gadgets.new()

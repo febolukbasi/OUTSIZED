@@ -42,6 +42,8 @@ const ALL := {
 	"party": ["Compulsory Fun", "Make a street dance.", "party", {}],
 	"founder": ["Pressure Release", "Let the size out of somebody important.", "show_end", {"show": "founder", "won": true}],
 	"lucky": ["Hat Resident", "Open the valve with the best view in the city.", "valve", {"n_min": 3}],
+	"button": ["Asked Nicely", "There is a sign on the plaza. Ignore it.", "button", {}],
+	"button2": ["Cannot Be Trusted", "Ignore it nine times.", "button", {"n_min": 9}],
 	"ace": ["Hole in One", "One swing, one marble, one cup.", "golf", {"strokes_max": 1}],
 	"throw": ["That's What Friends Are For", "Throw one.", "throw_friend", {}],
 	"zoned": ["Taller on the Inside", "Explore any tiny world completely.", "explored", {}],

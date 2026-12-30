@@ -1037,6 +1037,9 @@ func _process(d: float) -> void:
 
 
 func _footstep(s: float) -> void:
+	if Game.world.button.squeaky.get(peer, 0.0) > Game.time:
+		Sfx.play("squeak", global_position, -4, randf_range(0.85, 1.25), h() * 10)
+		return
 	if s > 3.0:
 		Sfx.play("boom_step", global_position, clampf(log(s) * 3.0 - 6.0, -6, 6), 1.3 / pow(s, 0.15), h() * 8)
 		Game.world.fx.stomp(global_position, s, velocity)

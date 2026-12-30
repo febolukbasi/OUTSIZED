@@ -256,6 +256,9 @@ func req_use(id: int) -> void:
 	if key == "hatch":
 		_use_hatch(p)
 		return
+	if key == "button":
+		Game.world.button.press(p)
+		return
 	if p.global_position.distance_to(th.pos) > p.reach() + 6.0:
 		return
 	if th.lines.is_empty():

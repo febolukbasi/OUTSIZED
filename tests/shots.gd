@@ -552,3 +552,32 @@ func shot_founder() -> void:
 	await settle(2)
 	await snap("founder2")
 	eye(s.him.global_transform * Vector3(-20, 200, -50), s.him.global_position + Vector3.UP * 160, 70)
+
+
+func shot_button() -> void:
+	var b := Game.world.button
+	Game.me().teleport(Vector3(68.4, 0.3, 40.8))
+	Game.me().yaw = PI + 0.5
+	await settle(14)
+	eye(Vector3(66.4, 2.2, 38.6), Vector3(70, 1.35, 44), 50)
+	await settle(2)
+	await snap("button1")
+	b._pressed(1, "crash")
+	b._joke.t = 5.6
+	b._joke.pct = 41
+	b._joke.set_process(false)
+	await settle(2)
+	b._joke.t = 7.9
+	await settle(3)
+	await snap("button2")
+	b._joke.free()
+	b._pressed(1, "credits")
+	b._joke.set_process(false)
+	b._joke.t = 5.0
+	await settle(3)
+	await snap("button3")
+	b._joke.free()
+	b.big[1] = Game.time + 40.0
+	Game.me().yaw = 0.4
+	await settle(4)
+	eye(Vector3(66.4, 1.8, 38.0), Vector3(68.4, 1.5, 40.8), 60)
