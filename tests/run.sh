@@ -2,7 +2,7 @@
 # Runs the automated suites in parallel. Usage: tests/run.sh [suite...]   e.g. tests/run.sh core mp
 cd "$(dirname "$0")/.."
 T=$(mktemp -d); G="godot --headless --path ."
-suites=("$@"); [ $# -eq 0 ] && suites=($(ls tests/test_*.gd | sed 's/.*test_//;s/\.gd//' | grep -vE '^(host|join|host2|join2|shows|games|perf|shots)$') shows:cat shows:flood shows:toys shows:suitcase shows:storm shows:hand shows:moon shows:gnomes games:hide games:race games:joust games:bowl games:moves mp mp2 relay)
+suites=("$@"); [ $# -eq 0 ] && suites=($(ls tests/test_*.gd | sed 's/.*test_//;s/\.gd//' | grep -vE '^(host|join|host2|join2|host3|join3|shows|games|perf|shots)$') shows:cat shows:flood shows:toys shows:suitcase shows:storm shows:hand shows:moon shows:gnomes games:hide games:race games:joust games:bowl games:moves mp mp2 mp3 relay)
 filter() { grep -vE '^(Godot Engine|$)|^OpenGL|^   at: |leaked|still in use|ObjectDB|Leaked instance|^     at: (cleanup|clear)' ; }
 pair() { # name, extra args, test suffix
   $G -- --test=host$3 --codefile=$T/$1.code $2 > $T/$1.host 2>&1 & local h=$!
@@ -15,6 +15,7 @@ one() {
   case $1 in
     mp) pair mp "" ;;
     mp2) pair mp2 "" 2 ;;
+    mp3) pair mp3 "" 3 ;;
     relay) godot --headless --path . --script tools/relay/relay_server.gd -- --port=24711 > $T/relay.srv 2>&1 & local s=$!
       sleep 1; pair relay "--relay=ws://127.0.0.1:24711"; local x=$?; kill $s; return $x ;;
     *) x=""; [ $1 = story ] && x="--opening --allow_save"; [[ $1 = *:* ]] && x="--part=${1#*:}"; $G --fixed-fps 60 -- --test=${1%%:*} $x 2>&1 | filter > $T/$1.out; local x=${PIPESTATUS[0]}; [ $x -eq 0 ] && ! grep -q 'SCRIPT ERROR' $T/$1.out ;;

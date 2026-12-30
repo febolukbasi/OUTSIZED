@@ -520,6 +520,7 @@ func req_slam(drop: float) -> void:
 		if q != p and v.length() < r and q.passenger_of == 0 and q.mode != Player.M.DRIVE:
 			q.launch.rpc_id(q.peer, Vector3.ZERO, Vector3.UP * (4.0 + drop * 0.5) * rt)
 	_slammed.rpc(p.peer, p.global_position, p.h(), drop)
+	Events.emit_event("slammed", {"peer": p.peer, "n": n, "drop": drop, "pos": p.global_position})
 	if n > 3 or drop > 4.0:
 		Events.emit_event("slam", {"peer": p.peer, "pos": p.global_position, "title": "%d things" % n})
 
@@ -544,6 +545,7 @@ func req_flow(score: int, n: int) -> void:
 	p.set_meta("flow", Time.get_ticks_msec() + 2000)
 	p.coins += clampi(score / 400, 0, 15)
 	p.host_sync()
+	Events.emit_event("flow", {"peer": p.peer, "score": score, "pos": p.global_position})
 	Game.world.shows.record("Best flow", float(score), "%d points, %d moves" % [score, n], false, p)
 
 

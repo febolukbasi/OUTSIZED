@@ -279,6 +279,7 @@ func _journal() -> void:
 			v.add_child(c)
 	if Quests.state().is_empty():
 		_text(v, "Nobody has asked you for anything yet. Talk to people.", 19, Ui.SOFT)
+	Mischief.page(self)
 	var m := _page("Residents")
 	var met: Dictionary = Game.flags.get("met", {})
 	_bar(m, "Met", met.size(), Cast.ALL.size())

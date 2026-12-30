@@ -71,4 +71,16 @@ func run() -> void:
 	await r.go(w.collect.spots["cone"] + Vector3(0.5, 0.3, 0))
 	await r.until(func() -> bool: return Collect.found().has("cone"), 5.0)
 	r.check(Collect.found().has("cone"), "walking up to a hat takes it")
+	# Mischief: every entry can be satisfied by an event the game really sends.
+	var sent := ""
+	for f: String in ["res://scripts/player/player.gd", "res://scripts/player/players.gd", "res://scripts/world/props.gd", "res://scripts/world/interiors.gd", "res://scripts/world/traffic.gd", "res://scripts/gadgets/gadgets.gd", "res://scripts/quests/mischief.gd", "res://scripts/spectacles/shows.gd", "res://scripts/spectacles/show_hand.gd", "res://scripts/spectacles/show_moon.gd", "res://scripts/spectacles/show_gnomes.gd", "res://scripts/spectacles/show_toys.gd"]:
+		sent += FileAccess.get_file_as_string(f)
+	for id: String in Mischief.ALL:
+		var m: Array = Mischief.ALL[id]
+		var known: bool = m[2] == "hats" or ("\"" + m[2] + "\"") in sent
+		for k: Variant in (m[3].get("kind_in", []) + ([m[3].kind] if m[3].has("kind") else [])):
+			known = known and PropDefs.K.has(k)
+		r.check(known, "mischief %s can happen" % id)
+	Events.emit_event("pocket", {"peer": 1, "kind": "bus"})
+	r.check(Mischief.done().has("bus") and not Mischief.done().has("car"), "and is ticked off")
 	r.check(w.props.audit() == 0, "ledger (%d)" % w.props.audit())

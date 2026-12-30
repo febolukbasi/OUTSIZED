@@ -51,6 +51,9 @@ func _ready() -> void:
 	quests = Quests.new()
 	quests.name = "Quests"
 	add_child(quests)
+	var mis := Mischief.new()
+	mis.name = "Mischief"
+	add_child(mis)
 	pause = PauseMenu.new()
 	add_child(pause)
 	shows = Shows.new()
