@@ -5,9 +5,10 @@ A calm, cartoony city where size can be stolen, stored, traded and given away. G
 **Status: every feature in the plan exists in a first version.** It passes its automated tests, but nobody has played it on a real
 graphics card, on Windows, or with sound on. Expect rough edges and things that need tuning. See "Things only you can test".
 
+![Menu](screenshots/menu.png)
+![The Hand](screenshots/hand.png)
+![Voltage by night](screenshots/voltage_night.png)
 ![Residents](screenshots/style_faces.png)
-![The cat](screenshots/cat.png)
-![Sofa race](screenshots/race.png)
 
 ## Setup
 1. Install **Godot 4.8 stable** (built with `4.8.stable.official.6b1d9928d`).
@@ -20,17 +21,22 @@ graphics card, on Windows, or with sound on. Expect rough edges and things that 
 | Hold Z / X | Shrink / grow yourself |
 | Middle mouse | Tether an object, then give to another to move size straight across |
 | WASD, Shift, Space | Move, sprint, jump. Hold Space in the air to glide, or against a wall to climb |
-| Ctrl | Crouch; slide while running |
+| Ctrl | Crouch; slide while running; **slam** in the air (jump as you land to bounce higher) |
+| Shift in the air | **Somersault**. Finish it and any fall is soft; land halfway and you ragdoll |
 | Q, R | Grapple, ragdoll |
 | E, F, C | Ride or carry, pocket, throw (Ctrl+C puts down gently). Mouse wheel picks the pocket item |
 | T, V | Chat, ping |
 | E near a resident, then 1-9 | Talk, choose a reply |
 | G | Use the selected gadget (hold for laser, blower and jet) |
 | Tab, J, M | Bag and workbench, journal, map (also starts minigames and spectacles) |
-| B, then 1-6 | Emotes |
+| B, then flick the mouse or press a number | Emotes |
 | P, O | Photo mode, instant replay in slow motion |
 | Y / N | Answer when a friend asks to resize, pocket or play with you |
 | Esc | Menu, room code, settings, save and leave |
+| F1, F3 | Controls, frame rate |
+
+Keys can be changed in Settings. Linking different moves without stopping builds a **flow** score, worth coins when banked.
+To skip the menu: `OUTSIZED.exe -- --new`.
 
 ## Playing with friends
 - **Same network or a VPN such as Tailscale:** choose "New city, with friends" and share the 10-character code.
@@ -44,12 +50,29 @@ The host finds the room code in the Esc menu, with a copy button.
 ## What there is to do
 - **Tiny worlds (be 20 cm or less, press E):** fridge, rug, arcade machine, piano, vending machine, hydrant, wedding cake, suitcase, the bank's lock, and the shoebox.
 - **Shoebox base:** put anything you shrank inside it and it stays. Keep a pizzeria there and the bell delivers.
-- **34 gadgets** from pocketed parts, or coins for missing parts. Wheel, wing, rocket and leg kits turn any furniture into a vehicle.
-- **5 spectacles:** the Cat, Bath Time, Red Light Green Light, the Big Steal, Size Storm. One starts by itself about every 7 minutes, or from the map.
-- **4 minigames, alone or together:** hide and seek, sofa race, pigeon joust, car bowling.
+- **37 gadgets** from pocketed parts, or coins for missing parts. Wheel, wing, rocket and leg kits turn any furniture into a vehicle; balloons lift anything up to a small building.
+- **8 spectacles:** the Cat, Bath Time, Red Light Green Light, the Big Steal, Size Storm, the Hand, Low Moon (low gravity), and gnomes that move when you look away. One starts by itself about every 7 minutes, or from the map.
+- **5 minigames, alone or together:** hide and seek, sofa race, pigeon joust, car bowling, and Size Golf (grow the ball to go far, shrink it to fit the cup).
+- **Mischief:** 41 silly things worth trying, in the journal. **24 hidden hats**, with riddles in the wardrobe.
+- **In the sky:** an airship that prints today's headline, four balloons, and a whale nobody mentions. All can be stood on.
 - **38 residents, 19 quests**, and the main mystery, which begins with Ivo at the clock tower and has three endings.
 
+## Performance
+Measured here without a graphics card, so these are workloads, not frame rates. Plaza view, High settings:
+
+| | Before | Now |
+|---|---|---|
+| Triangles per frame, shadows included | 3.3 million | 0.46 million |
+| Draw calls | 1,400 | about 530 |
+| Game code and physics per frame | not measured | 1.3 ms average, 3.9 ms worst |
+| Adding a city block while moving | up to 109 ms | about 1.3 ms, 5 ms worst |
+
+Automatic resolution (Settings) lowers the render scale if the frame rate drops. `godot --headless --path . --fixed-fps 60 -- --test=perf` repeats the code timings.
+
 ## Decisions
+- Each district has its own wall and roof colours, and things strung over its streets.
+- The first goal after the opening is getting your own height back, beside somebody's abandoned lunch.
+- Hats, mischief and records never expire and are never sold.
 - Size is a whole number of millimetres along an object's longest side. A ledger must always sum to zero; tests check it.
 - The look is cartoony and low-stimulation at the owner's request, not realistic, with a light layer of detail that fades with distance. Shake, flashes and warping start low.
 - Creatures and storms borrow their extra size from the thief's jar (`props.vault`), so the ledger holds during spectacles too.
@@ -80,17 +103,20 @@ Tested automatically:
 - [x] Resizing, conservation, pockets, tether, consent, saving, reconnecting, relay
 - [x] Climb, slide, grapple, glide, ragdoll, drive, boats, flying, bus surfing, riding the metro
 - [x] All 11 tiny worlds load, can be entered and left, and everything in them can be used
-- [x] All 34 gadgets can be made; most effects are checked
-- [x] All 5 spectacles and 4 minigames, start to finish
+- [x] All 37 gadgets can be made; most effects are checked
+- [x] All 8 spectacles and 5 minigames, start to finish
 - [x] Main mystery to all three endings; about half of the quests played through, the rest checked for valid steps
-- [x] Two real game processes: resizing, joust, the cat, pocketing and throwing a friend, a tiny world
+- [x] Two real game processes: resizing, joust, the cat, pocketing and throwing a friend, a tiny world, clothes, slam, somersault, the Hand and Low Moon
+- [x] The packed game (not Windows itself) runs from menu through the opening to control
 
 Not tested, or known to be thin:
 - [ ] More than two players at once, and the tram opening with several players
 - [ ] A controller (buttons are mapped; menus need a mouse)
 - [ ] The replay leaves traffic, crowds and residents in the present; only players and nearby objects rewind
 - [ ] Giant lightning, flood and cat do not damage buildings
+- [ ] Size Golf, the gnomes and the sky rides with a second player
 
 ## Assets
 All models, shaders, sounds and music are original and generated by code in this repository (`tools/bake_assets.py`). CC0.
+Fonts: Fredoka and Titan One, SIL Open Font License 1.1 (licence texts in `assets/fonts`).
 To swap a model, put `assets/models/<kind>.glb` in place; it is scaled to fit.
