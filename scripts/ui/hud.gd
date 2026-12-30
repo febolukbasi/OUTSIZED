@@ -313,7 +313,8 @@ func _float(t: String, c: Color) -> void:
 
 func _tracker() -> void:
 	var sh := Game.world.shows.cur
-	var now := (sh.status if sh else "") + "|" + Quests.tracker()
+	var first := _first_steps()
+	var now := (sh.status if sh else "") + "|" + first + "|" + Quests.tracker()
 	if now == _track:
 		return
 	_track = now
@@ -322,9 +323,27 @@ func _tracker() -> void:
 		c.queue_free()
 	if sh and sh.status != "":
 		_goal(Shows.ALL[sh.key][0].capitalize(), sh.status, Ui.YELLOW)
+	if first != "":
+		_goal("The rest of you", first, Ui.TEAL.lightened(0.35))
 	for q: String in Quests.tracker().split("\n\n", false):
 		var l := q.split("\n", true, 1)
 		_goal(l[0].capitalize(), l[1] if l.size() > 1 else "", Ui.ORANGE)
+
+
+## The first errand is getting your own height back. Told by the state of the player, never shown again once done.
+func _first_steps() -> String:
+	var p := Game.me()
+	if p == null or Settings.data.tips.has("regrown") or Game.world.opening or not Game.flags.has("opened") or p.zone != "" or Game.world.shows.cur:
+		return ""
+	if p.size_mm >= Player.NORMAL * 0.95:
+		Settings.data.tips["regrown"] = true
+		Settings.save_file()
+		title_card("MORE LIKE IT", "Now the city is yours. Try talking to somebody, or stealing a lamppost.")
+		return ""
+	var now := "%s of 1.80 m." % Game.size_text(p.size_mm)
+	if p.tank_mm < 40:
+		return now + " Lunch is right here. Hold %s on it to take its size. Bigger things have more: try a bench." % Settings.key_name("steal")
+	return now + " You have %s in the jar. Hold %s to put it into yourself." % [Game.size_text(p.tank_mm), Settings.key_name("grow_self")]
 
 
 func _goal(t: String, s: String, c: Color) -> void:

@@ -16,6 +16,8 @@ func _ready() -> void:
 		add_child(t)
 		return
 	_menu()
+	if Game.args.has("new"):   # OUTSIZED.exe -- --new   skips the menu.
+		menu._go(false, false)
 
 
 func _menu(msg := "") -> void:

@@ -526,3 +526,15 @@ func shot_golf() -> void:
 	Game.world.shows.start("golf", [1])
 	await settle(8)
 	eye(Vector3(24, 3.0, 92), Vector3(60, 3, 52), 65)
+
+
+func shot_first() -> void:
+	hour(18.9)
+	weather("clear")
+	await loaded_near(Vector3(57, 0, 57))
+	Game.world.set_flag("opened", {"x": true})
+	Settings.data.tips.erase("regrown")
+	size_player(60)
+	Game.me().teleport(Vector3(50, 0.4, 33.1))
+	await settle(20)
+	own_cam(0.0, -0.12)

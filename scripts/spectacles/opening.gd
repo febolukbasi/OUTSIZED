@@ -7,7 +7,7 @@ const K0 := 1.0             ## The tram as it seems: 14 m long.
 const K1 := 0.0334          ## The tram as it is: 47 cm.
 const RIDE := 7.0
 const FLY := 13.0
-const DROP := Vector3(50, 9, 34)
+const DROP := Vector3(50, 9, 33.1)
 
 var player: Player
 var cam: Camera3D
@@ -128,6 +128,8 @@ func finish() -> void:
 	player.body.visible = true
 	player.set_physics_process(true)
 	player.cam.cam.make_current()
+	player.yaw = 0.0
+	player.pitch = -0.12
 	player.cam.snap()
 	Game.world.opening = null
 	Events.caption.emit("", "Hold SPACE to glide down.")

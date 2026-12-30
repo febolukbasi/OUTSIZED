@@ -129,6 +129,8 @@ func _chunk(c: Vector2i) -> Array:
 	else:
 		_block(ds)
 	_street(ds)
+	if c == PLAZA:
+		_picnic()     # Last, so nothing that came before it is renumbered.
 	return _out
 
 
@@ -255,6 +257,21 @@ func _plaza() -> void:
 	_add("shoebox", 70, KERB, 80, 0.3)
 	for i in 9: _add("pigeon", 57 + cos(i * 0.7) * (7.0 + i % 3), KERB, 57 + sin(i * 0.7) * (7.0 + i % 3), i * 2.0)
 	for i in 6: _add(["tire", "spring", "fan", "extinguisher", "umbrella", "suitcase"][i], 24 + i * 1.5, KERB, 46, i)
+
+
+## Somebody's abandoned lunch, exactly where the tram drops you. The first thing a very small person sees.
+func _picnic() -> void:
+	_add("rug", 50, KERB, 31.95, 0.12)
+	var y := KERB + 0.03
+	_add("sandwich", 49.62, y, 32.50, 0.5)
+	_add("donut", 50.05, y, 32.65, 0.0)
+	_add("apple", 50.4, y, 32.35)
+	_add("cup", 50.62, y, 32.70, 0.8)
+	_add("marble", 49.8, y, 32.90)
+	_add("cheese", 49.35, y, 32.00, 0.6)
+	_add("matchbox", 50.85, y, 32.10, 0.3)
+	_add("paperplane", 49.2, y, 32.85, 2.6)
+	_add("duck", 51.1, y, 32.60, 0.5)
 
 
 func _landmark(kind: String, ds: int) -> void:

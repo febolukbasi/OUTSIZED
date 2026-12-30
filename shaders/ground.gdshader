@@ -60,6 +60,19 @@ void fragment() {
 			col = mix(col, vec3(0.62, 0.61, 0.57), kerb);
 		}
 	}
+	// Up close, when you are the size of a crumb: grit, and the odd pebble.
+	float tiny = 1.0 - smoothstep(1.5, 5.0, length(VERTEX));
+	if (tiny > 0.0 && (kind < 1.5 || kind > 2.5)) {
+		vec2 g = p / 0.045;
+		vec2 gi = floor(g);
+		vec3 gr = fract(sin(vec3(dot(gi, vec2(12.99, 78.23)), dot(gi, vec2(39.35, 11.14)), dot(gi, vec2(73.16, 52.24)))) * 43758.5);
+		float peb = length((fract(g) - 0.5 - (gr.xy - 0.5) * 0.6) * vec2(1.0, 1.0 + gr.y * 0.6));
+		float rr = 0.05 + 0.14 * gr.x;
+		float on = step(0.8, gr.z) * tiny;
+		col *= 1.0 - 0.28 * on * step(length(fract(g) - 0.5 - (gr.xy - 0.5) * 0.6 - vec2(0.04)), rr);
+		col = mix(col, mix(vec3(0.7, 0.64, 0.55), vec3(0.42, 0.42, 0.46), gr.x), on * step(peb, rr));
+		col *= 1.0 - 0.1 * tiny * step(0.6, texture(noise_tex, p * 0.9).r);
+	}
 	ALBEDO = col * (1.0 - 0.22 * g_wet);
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) * 1.0;
