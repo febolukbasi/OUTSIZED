@@ -2,7 +2,7 @@
 
 A calm, cartoony city where size can be stolen, stored, traded and given away. Godot 4, for 1-8 players.
 
-**Status: every feature in the plan exists in a first version.** It passes its automated tests, but nobody has played it on a real
+**Status: every feature in the plan exists in a first version.** It passes its automated tests, and has had one short real playtest (see the feedback section), but little else is checked on a real
 graphics card, on Windows, or with sound on. Expect rough edges and things that need tuning. See "Things only you can test".
 
 **The idea:** your Sizer takes size out of one thing and puts it into another. Nothing is ever lost, so growing something means
@@ -125,6 +125,16 @@ None of this could be checked where the game was built (no graphics card, speake
 3. **Sound and music**, including the hush before a resize.
 4. **The Windows .exe**, and playing with a friend on another PC and over the internet.
 5. **Difficulty:** tiny-world climbs and quests were tested by moving the player to each goal, not by playing the route. The story puzzles were solved with real resizing, but nobody has judged how hard or how much fun they are.
+
+## Feedback from the first real playtest
+Notes only: the owner asked for nothing to be added or changed for now. None of this is fixed. Overall verdict: **"I don't really like the game."**
+- [ ] **Opening:** the pigeon flies through a building with the tram. Path: the curve points in `scripts/spectacles/opening.gd`.
+- [ ] **Fog at 6 cm:** each step just after landing fills the screen with cloud. Suspected, not confirmed: the running dust
+  (`burst("dust", ...)` in `scripts/player/player.gd`) is drawn far too big, or too near the camera, for a tiny player.
+- [ ] **Grapple and somersault feel random:** nothing in the game introduces them or gives a reason for them. Explain them, or cut them.
+- [ ] **Climbing looks random.** Needs a proper look at the animation and at when it starts.
+- [ ] **Fullscreen was not found.** It exists (Settings, Fullscreen) but is off by default and easy to miss.
+- [ ] **How to shrink was not clear.** It is hold Z, but the first minute only teaches stealing size.
 
 ## Progress
 Tested automatically:
